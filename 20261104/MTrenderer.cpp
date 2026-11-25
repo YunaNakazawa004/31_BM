@@ -222,8 +222,6 @@ void CMTRenderer::Uninit(void)
 void CMTRenderer::Update(void)
 {
 	m_fOverSize += (m_fOverSizeDest - m_fOverSize) * 0.1f;
-
-	CManager::GetDebugProc()->Print("ÉTÉCÉY : ( %f )\n", m_fOverSize);
 }
 
 //========================================================================

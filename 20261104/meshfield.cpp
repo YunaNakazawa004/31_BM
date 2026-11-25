@@ -107,7 +107,7 @@ HRESULT CMeshField::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot,
 	m_nNumIdx = (((int)block.x) * ((int)block.y) * 2) + (((int)block.y - 1) * 4) + 2;
 
 	// 頂点バッファを生成
-	if (FAILED(CreateVtxBuffMulti(m_nNumVtx)))
+	if (FAILED(CreateVtxBuff(m_nNumVtx)))
 	{// 失敗した場合
 		return E_FAIL;
 	}
@@ -314,6 +314,26 @@ void CMeshField::SetColor(const int nCntVtx, const D3DXCOLOR col)
 
 	// 頂点バッファをアンロックする
 	GetVtxBuff()->Unlock();
+}
+
+//========================================================================
+// 色を取得（オーバーロード）
+//========================================================================
+D3DXCOLOR CMeshField::GetColor(const int nCntVtx)
+{
+	D3DXCOLOR col;
+	VERTEX_3D* pVtx;
+
+	// 頂点バッファをロックし、頂点情報へのポインタを取得
+	GetVtxBuff()->Lock(0, 0, (void**)&pVtx, 0);
+
+	// テクスチャ座標の設定
+	col = pVtx[nCntVtx].col;
+
+	// 頂点バッファをアンロックする
+	GetVtxBuff()->Unlock();
+
+	return col;
 }
 
 //========================================================================

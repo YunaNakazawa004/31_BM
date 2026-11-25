@@ -42,6 +42,8 @@ public:
 	void AutoMove(const D3DXVECTOR3 move);
 	void RandomRot(const float fValue);
 
+	D3DXVECTOR3 GetVec(void) { return m_vec; }
+
 private:
 	static int m_nIdxModel;		// モデルのインデックス
 	D3DXVECTOR3 m_move;			// 移動量

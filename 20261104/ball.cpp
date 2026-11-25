@@ -27,6 +27,7 @@
 #include "sand.h"
 #include "shadowSt.h"
 #include "map_object.h"
+#include "leaf.h"
 
 //************************************************************************
 // マクロ定義
@@ -297,6 +298,11 @@ void CBall::Update(void)
 		// マルチターゲットレンダリングOFF
 		CManager::GetMTRenderer()->SetMultiRendering(false);
 	}
+
+#ifndef _DEBUG
+	// 葉との当たり判定
+	CManager::GetLeaf()->CollisionAll(pos, m_fRadius, false);
+#endif
 
 	// 移動制限
 	if (pos.x + m_fRadius > CManager::GetLimit().x)

@@ -60,6 +60,8 @@ public:
 		TYPE_BALL,				// ボール
 		TYPE_BALLMANAGER,		// ボールマネージャー
 		TYPE_WIND,				// 風
+		TYPE_GRASS,				// 草
+		TYPE_LEAF,				// 草
 		TYPE_SHADOW,			// 影
 		TYPE_FIELD,				// 地面
 		TYPE_WALL,				// 壁

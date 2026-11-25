@@ -357,6 +357,52 @@ void CShadowSt::Draw(void)
 		DrawMesh(mtxWorld);
 	}
 
+	// ステンシルバッファの参照値を設定（"3"にする）
+	pDevice->SetRenderState(D3DRS_STENCILREF, 0x03);
+
+	// ステンシルバッファの比較パラメータを設定
+	pDevice->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
+	pDevice->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_INCR);
+	pDevice->SetRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_KEEP);
+	pDevice->SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+
+	// 裏面をカリング
+	pDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
+
+	if (m_type == TYPE_CYLINDERX)
+	{// 円柱Xファイル
+		// 影モデルを描画
+		CObjectX::Draw(mtxWorld);
+	}
+	else if (m_type == TYPE_MESH)
+	{// メッシュ
+		// メッシュの描画処理
+		DrawMesh(mtxWorld);
+	}
+
+	// ステンシルバッファの参照値を設定（"4"にする）
+	pDevice->SetRenderState(D3DRS_STENCILREF, 0x04);
+
+	// ステンシルバッファの比較パラメータを設定
+	pDevice->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);
+	pDevice->SetRenderState(D3DRS_STENCILPASS, D3DSTENCILOP_KEEP);
+	pDevice->SetRenderState(D3DRS_STENCILZFAIL, D3DSTENCILOP_INCR);
+	pDevice->SetRenderState(D3DRS_STENCILFAIL, D3DSTENCILOP_KEEP);
+
+	// 表面をカリング
+	pDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+
+	if (m_type == TYPE_CYLINDERX)
+	{// 円柱Xファイル
+		// 影モデルを描画
+		CObjectX::Draw(mtxWorld);
+	}
+	else if (m_type == TYPE_MESH)
+	{// メッシュ
+		// メッシュの描画処理
+		DrawMesh(mtxWorld);
+	}
+
 	// 裏面をカリング
 	pDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
 
@@ -387,8 +433,8 @@ void CShadowSt::DrawShadow(void)
 	// Zバッファへの書き込みを無効にする
 	pDevice->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
 
-	// ステンシルバッファの参照値を設定（"3"にする）
-	pDevice->SetRenderState(D3DRS_STENCILREF, 0x03);
+	// ステンシルバッファの参照値を設定（"5"にする）
+	pDevice->SetRenderState(D3DRS_STENCILREF, 0x05);
 
 	// ステンシルバッファの比較パラメータを設定
 	pDevice->SetRenderState(D3DRS_STENCILFUNC, D3DCMP_EQUAL);

@@ -19,6 +19,8 @@
 #include "sand.h"
 #include "bird.h"
 #include "meshorbit.h"
+#include "grass.h"
+#include "leaf.h"
 
 //************************************************************************
 // マクロ定義
@@ -270,6 +272,12 @@ void CWind::Update(void)
 
 		// 砂パーティクル
 		CSand::Create(posP, D3DXVECTOR3(sinf(m_rotDest.y), 0.0f, cosf(m_rotDest.y)), m_fStrength);
+
+		if (m_pBird != nullptr)
+		{// 鳥が生成されている
+			// 風によって草を動かす
+			CManager::GetLeaf()->SetStartFlow(pos, rot);
+		}
 	}
 
 	// 軌跡を計算

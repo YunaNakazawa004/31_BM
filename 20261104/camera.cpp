@@ -691,6 +691,9 @@ void CCamera::Update(void)
 	m_posVOff.x *= -1.0f;
 	m_posVOff.z *= -1.0f;
 
+	// 視錐台の計算
+	CalcViewFrustum();
+
 	pDebugProc->Print("\n< CAMERA >\n");
 	pDebugProc->Print("プレイヤー追従 [ F5 / 左スティック押し込み ] : ( %s )\n", (m_type == TYPE_PLAYER) ? "ON" : "OFF");
 }
@@ -886,9 +889,6 @@ void CCamera::CalcViewFrustum(void)
 //=============================================================================
 bool CCamera::IsInside(const D3DXVECTOR3 pos, const float fRadius)
 {
-	// 視錐台の計算
-	CalcViewFrustum();
-
 	for (int nCntPlane = 0; nCntPlane < VIEWFRUSTUM_NUM; nCntPlane++)
 	{
 		// 距離を計算

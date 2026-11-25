@@ -30,6 +30,7 @@
 //************************************************************************
 // マクロ定義
 //************************************************************************
+#define BONE_INFO		(2)			// ボーンの追加情報
 
 //========================================================================
 // 鳥クラスの生成処理
@@ -100,7 +101,8 @@ CBird::CBird(const int nPriority) :CObject(nPriority)
 	m_col = COLOR_WHITE;
 	m_fRadius = 0.0f;
 	m_fHeight = 0.0f;
-	m_pShadow = nullptr;
+	m_vpShadow.clear();
+	m_nNumShadow = 0;
 	m_state = STATE_NONE;
 	m_nCounterState = 0;
 	m_bDisp = true;
@@ -149,17 +151,6 @@ HRESULT CBird::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 
 	// 初期モーションの設定
 	m_pMotion->Set(MOTIONTYPE_NEUTRAL, false, 0);
-
-	// 影を設定
-	if (m_pShadow == nullptr)
-	{// NULLチェック
-		m_pShadow = CShadowSt::Create(pos, 1);
-
-		if (m_pShadow != nullptr)
-		{// NULLチェック
-			m_pShadow->CreateCylinder(pos, D3DXVECTOR2((float)m_nNumShadowVtx - 1.0f, 1.0f));
-		}
-	}
 
 	return S_OK;
 }
@@ -213,6 +204,16 @@ void CBird::Uninit(void)
 		m_pMotion = nullptr;
 	}
 
+	// ボーンの破棄
+	for (int nCntShadow = 0; nCntShadow < m_nNumShadow; nCntShadow++)
+	{
+		if (m_vpShadow.at(nCntShadow) != nullptr)
+		{// NULLチェック
+			delete m_vpShadow.at(nCntShadow);
+			m_vpShadow.at(nCntShadow) = nullptr;
+		}
+	}
+
 	// 頂点バッファの破棄
 	if (m_pVtxBuff != nullptr)
 	{
@@ -259,10 +260,13 @@ void CBird::Update(void)
 	// モーションの更新処理
 	m_pMotion->Update();
 
-	// 影の位置設定
-	m_pShadow->SetPosition(m_pos);
-	m_pShadow->SetRotation(m_rot);
-	m_pShadow->SetColor(COLOR_WHITE_ALPHA);
+	for (int nCntShadow = 0; nCntShadow < m_nNumShadow; nCntShadow++)
+	{
+		// 影の位置設定
+		m_vpShadow.at(nCntShadow)->pShadow->SetPosition(m_pos);
+		m_vpShadow.at(nCntShadow)->pShadow->SetRotation(m_rot);
+		m_vpShadow.at(nCntShadow)->pShadow->SetColor(COLOR_WHITE_ALPHA);
+	}
 }
 
 //========================================================================
@@ -316,25 +320,28 @@ void CBird::Draw(void)
 		// 全頂点データの算出
 		for (int nCntVtx = 0; nCntVtx < m_nNumVtx; nCntVtx++)
 		{
-			if (m_pIdxRef[0 * m_nNumVtx + nCntVtx] != nCntBone && m_pIdxRef[1 * m_nNumVtx + nCntVtx] != nCntBone)
+			if (m_pIdxRef[(0 * m_nNumVtx) + nCntVtx] != nCntBone && m_pIdxRef[(1 * m_nNumVtx) + nCntVtx] != nCntBone)
 			{// 全く影響しない頂点は飛ばす
 				continue;
 			}
 
 			// 計算した位置
 			D3DXVECTOR3 pos = DEFAULT_VECTOR3;
+			D3DXVECTOR3 posAdd = DEFAULT_VECTOR3;
 
 			// 頂点座標に変換
-			D3DXVec3TransformCoord(&pos, &m_pPosOff[nCntBone * m_nNumVtx + nCntVtx], &mtxBone);
+			D3DXVec3TransformCoord(&pos, &m_pPosOff[(nCntBone * m_nNumVtx) + nCntVtx], &mtxBone);
 
 			// 頂点データの合計値を算出
-			if (m_pIdxRef[0 * m_nNumVtx + nCntVtx] == nCntBone)
+			if (m_pIdxRef[(0 * m_nNumVtx) + nCntVtx] == nCntBone)
 			{// 1つ目のボーン番号
-				pPosCorrect[nCntVtx] += pos * m_pWeightValue[0 * m_nNumVtx + nCntVtx];
+				posAdd += pos * m_pWeightValue[(0 * m_nNumVtx) + nCntVtx];
+				pPosCorrect[nCntVtx] += pos * m_pWeightValue[(0 * m_nNumVtx) + nCntVtx];
 			}
 			else if (m_pIdxRef[1 * m_nNumVtx + nCntVtx] == nCntBone)
 			{// 2つ目のボーン番号
-				pPosCorrect[nCntVtx] += pos * m_pWeightValue[1 * m_nNumVtx + nCntVtx];
+				posAdd += pos * m_pWeightValue[(1 * m_nNumVtx) + nCntVtx];
+				pPosCorrect[nCntVtx] += pos * m_pWeightValue[(1 * m_nNumVtx) + nCntVtx];
 			}
 		}
 	}
@@ -436,25 +443,28 @@ void CBird::UpdateShadow(void)
 	// 頂点バッファをロックし、頂点情報へのポインタを取得
 	m_pVtxBuff->Lock(0, 0, (void**)&pVtx, 0);
 
-	for (int nCntShadow = 0; nCntShadow < m_pShadow->GetVtxNum(); nCntShadow++)
+	for (int nCntShadow = 0; nCntShadow < m_nNumShadow; nCntShadow++)
 	{
-		int nIdx = m_vnShadowVtx.at(nCntShadow % m_nNumShadowVtx);
+		for (int nCntShadowVtx = 0; nCntShadowVtx < m_vpShadow.at(nCntShadow)->pShadow->GetVtxNum(); nCntShadowVtx++)
+		{
+			int nIdx = m_vpShadow.at(nCntShadow)->vnShadowVtx.at(nCntShadowVtx % m_vpShadow.at(nCntShadow)->nNumShadowVtx);
 
-		if (nIdx < 0 || nIdx >= m_nNumVtx)
-		{// 範囲外の数値
-			continue;
-		}
-
-		if (m_pShadow != nullptr)
-		{// NULLチェック
-			D3DXVECTOR3 pos = pVtx[nIdx].pos;
-
-			if (nCntShadow / m_nNumShadowVtx == 1)
-			{// 下側の頂点の設定
-				pos.y = -200.0f;
+			if (nIdx < 0 || nIdx >= m_nNumVtx)
+			{// 範囲外の数値
+				continue;
 			}
 
-			m_pShadow->SetVtxPos(nCntShadow, pos);
+			if (m_vpShadow.at(nCntShadow)->pShadow != nullptr)
+			{// NULLチェック
+				D3DXVECTOR3 pos = pVtx[nIdx].pos;
+
+				if (nCntShadowVtx / m_vpShadow.at(nCntShadow)->nNumShadowVtx == 1)
+				{// 下側の頂点の設定
+					pos.y = -200.0f;
+				}
+
+				m_vpShadow.at(nCntShadow)->pShadow->SetVtxPos(nCntShadowVtx, pos);
+			}
 		}
 	}
 
@@ -831,8 +841,9 @@ HRESULT CBird::SetBone(const char* pFilename)
 	int nBoneRef[2] = {};					// 影響を受けるボーン番号
 	float fWeightValue[2] = {};				// ボーンごとのウェイト
 	D3DXVECTOR2 texVtx = DEFAULT_VECTOR2;	// テクスチャ座標
+	int nNumShadow = 0;						// 影の数
 	int nNumShadowVtx = 0;					// 影の頂点の数
-	int nNumShadow = -1;					// 影の頂点番号
+	int nShadowIdx = -1;					// 影の頂点番号
 
 	// モーションセット用の変数
 	CMotion::INFO info = {};	// モーション情報
@@ -1016,8 +1027,8 @@ HRESULT CBird::SetBone(const char* pFilename)
 
 					// 頂点に関連する情報を生成
 					m_pPosOff = new D3DXVECTOR3[m_nNumBone * m_nNumVtx];
-					m_pIdxRef = new int[m_nNumBone * m_nNumVtx];
-					m_pWeightValue = new float[m_nNumBone * m_nNumVtx];
+					m_pIdxRef = new int[BONE_INFO * m_nNumVtx];
+					m_pWeightValue = new float[BONE_INFO * m_nNumVtx];
 
 					if (m_pVtxBuff == nullptr)
 					{// NULLチェック
@@ -1151,9 +1162,20 @@ HRESULT CBird::SetBone(const char* pFilename)
 					// 各頂点の追加情報を設定
 					for (int nCntBone = 0; nCntBone < nNumBone; nCntBone++)
 					{
-						m_pPosOff[nCntBone * m_nNumVtx + nCntVtx] = pos - m_vpBone.at(nCntBone)->GetPosition();
-						m_pIdxRef[nCntBone * m_nNumVtx + nCntVtx] = nBoneRef[nCntBone];
-						m_pWeightValue[nCntBone * m_nNumVtx + nCntVtx] = fWeightValue[nCntBone];
+						D3DXMATRIX mtxBone, mtxWorld;
+
+						m_vpBone.at(nCntBone)->Draw();
+						mtxWorld = m_vpBone.at(nCntBone)->GetMtxWorld();
+
+						D3DXMatrixInverse(&mtxBone, nullptr, &mtxWorld);
+						D3DXVec3TransformCoord(&m_pPosOff[(nCntBone * m_nNumVtx) + nCntVtx], &pos, &mtxBone);
+					}
+
+					// 各頂点の追加情報を設定
+					for (int nCntBone = 0; nCntBone < BONE_INFO; nCntBone++)
+					{
+						m_pIdxRef[(nCntBone * m_nNumVtx) + nCntVtx] = nBoneRef[nCntBone];
+						m_pWeightValue[(nCntBone * m_nNumVtx) + nCntVtx] = fWeightValue[nCntBone];
 					}
 				}
 
@@ -1231,25 +1253,61 @@ HRESULT CBird::SetBone(const char* pFilename)
 			}
 
 			if (line.find("SHADOWSET") != std::string::npos)
-			{// インデックス設定
+			{// 影設定
 				file >> line;				// 次の情報
 
-				if (line.find("NUM_SHADOW_VTX") != std::string::npos)
+				if (line.find("NUM_SHADOW") != std::string::npos)
 				{// 頂点数
 					file >> line;				// =
-					file >> nNumShadowVtx;		// 数字
+					file >> nNumShadow;			// 影の数
 
-					m_nNumShadowVtx = nNumShadowVtx;
+					m_nNumShadow = nNumShadow;
 
 					file >> line;				// 次の情報
 
-					for (int nCntShadow = 0; nCntShadow < m_nNumShadowVtx; nCntShadow++)
+					for (int nCntShadow = 0; nCntShadow < m_nNumShadow; nCntShadow++)
 					{
-						file >> line;				// =
-						file >> nNumShadow;			// 影の頂点番号
+						if (line.find("SHADOW") != std::string::npos)
+						{// 影
+							file >> line;				// 次の情報
 
-						// 生成
-						m_vnShadowVtx.push_back(nNumShadow);
+							Shadow* pShadow = new Shadow;
+
+							if (line.find("NUM_SHADOW_VTX") != std::string::npos)
+							{// 頂点数
+								file >> line;				// =
+								file >> nNumShadowVtx;		// 数字
+
+								pShadow->nNumShadowVtx = nNumShadowVtx;
+
+								file >> line;				// 次の情報
+
+								for (int nCntShadowIdx = 0; nCntShadowIdx < pShadow->nNumShadowVtx; nCntShadowIdx++)
+								{
+									file >> line;				// =
+									file >> nShadowIdx;			// 影の頂点番号
+
+									// 生成
+									pShadow->vnShadowVtx.push_back(nShadowIdx);
+
+									file >> line;				// 次の文字列
+								}
+							}
+
+							if (line.find("END_SHADOW") != std::string::npos)
+							{// 影終了
+								m_vpShadow.push_back(pShadow);
+
+								// 影を生成
+								m_vpShadow.at(nCntShadow)->pShadow = CShadowSt::Create(DEFAULT_VECTOR3, 1);
+
+								if (m_vpShadow.at(nCntShadow)->pShadow != nullptr)
+								{// NULLチェック
+									m_vpShadow.at(nCntShadow)->pShadow->CreateCylinder(pos, 
+										D3DXVECTOR2((float)m_vpShadow.at(nCntShadow)->nNumShadowVtx - 1.0f, 1.0f));
+								}
+							}
+						}
 
 						file >> line;				// 次の文字列
 					}

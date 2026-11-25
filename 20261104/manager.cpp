@@ -34,6 +34,8 @@
 #include "protocol_ranking.h"
 #include "shadowSt.h"
 #include "map_object.h"
+#include "grass.h"
+#include "leaf.h"
 
 #include "effect2D.h"
 #include "effect3D.h"
@@ -57,6 +59,7 @@ CXModel* CManager::m_pXModel = nullptr;					// モデル管理のインスタンス
 CEffectBatching* CManager::m_pEffectBatching = nullptr;	// バッチ描画エフェクトのインスタンス
 CBallManager* CManager::m_pBallManager = nullptr;		// ボールマネージャーのインスタンス
 CWind* CManager::m_pWind = nullptr;						// 風のインスタンス
+CLeaf* CManager::m_pLeaf = nullptr;						// 葉のインスタンス
 CMapObject* CManager::m_pMapObject = nullptr;			// 配置オブジェクトのインスタンス
 CTcpClient* CManager::m_pTcpClient = nullptr;			// TCP送受信のインスタンス
 int CManager::m_nCountFPS = 0;							// FPSカウンター
@@ -85,6 +88,7 @@ CManager::CManager()
 	m_pEffectBatching = nullptr;
 	m_pBallManager = nullptr;
 	m_pWind = nullptr;
+	m_pLeaf = nullptr;
 	m_pMapObject = nullptr;
 	m_pTcpClient = nullptr;
 	m_nCountFPS = 0;
@@ -271,7 +275,9 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	CEffect3D::Load();
 	CEffectBatching::Load();
 	CNumber::Load();
+	CGrass::Load();
 	CShadowSt::Load("data\\MODEL\\shadowSt.x");
+	CLeaf::Load("data\\TEXTURE\\grass001mono.png");
 
 	// バッチ描画エフェクトの生成
 	if (m_pEffectBatching == nullptr)
@@ -285,7 +291,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 			return E_FAIL;
 		}
 	}
-
+	
 	// フィールドの生成
 	CFile::SetObject("data\\object.txt", CObject::TYPE_FIELD);
 
@@ -318,6 +324,25 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// 配置オブジェクトの読み込み
 	CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
 
+	// 草
+	//CGrass::Create(D3DXVECTOR3(0.0f, 1.0f,0.0f), D3DXVECTOR2(30.0f, 200.0f), D3DXVECTOR2(50.0f, 50.0f));
+
+	// 葉の生成
+	if (m_pLeaf == nullptr)
+	{// NULLチェック
+		m_pLeaf = CLeaf::Create(50000);
+
+		if (m_pLeaf == nullptr)
+		{// NULLチェック
+			OutputDebugStringA("! ! ! 葉の生成に失敗しました ! ! !\n");
+
+			return E_FAIL;
+		}
+
+		// 草の設定
+		m_pLeaf->Random(25000);
+	}
+
 	// FPSカウンタを初期化
 	m_nCountFPS = 0;
 	m_hWnd = hWnd;
@@ -334,6 +359,7 @@ void CManager::Uninit(void)
 	CObject::ReleaseAll();
 
 	// オブジェクトのモデルを破棄
+	CLeaf::Unload();
 	CShadowSt::Unload();
 	CEffectX::Unload();
 	CWind::Unload();
@@ -341,6 +367,7 @@ void CManager::Uninit(void)
 
 	// オブジェクトのテクスチャを破棄
 	CWallMM::Unload();
+	CGrass::Unload();
 	CNumber::Unload();
 	CEffectBatching::Unload();
 	CEffect3D::Unload();
@@ -358,9 +385,23 @@ void CManager::Uninit(void)
 		m_pBallManager = nullptr;
 	}
 
+	// 葉の破棄
+	if (m_pLeaf != nullptr)
+	{// NULLチェック
+		// 終了処理
+		m_pLeaf->Uninit();
+
+		delete m_pLeaf;
+		m_pLeaf = nullptr;
+	}
+	
 	// バッチ描画エフェクトの破棄
 	if (m_pEffectBatching != nullptr)
 	{// NULLチェック
+		// 終了処理
+		m_pEffectBatching->Uninit();
+
+		delete m_pEffectBatching;
 		m_pEffectBatching = nullptr;
 	}
 
@@ -512,6 +553,12 @@ void CManager::Update(void)
 
 	if (m_bPause == false)
 	{// ポーズしていないときだけ
+		if (m_pLeaf != nullptr)
+		{// NULLチェック
+			// 葉の更新
+			m_pLeaf->Update();
+		}
+
 		if (m_pRenderer != nullptr)
 		{// NULLチェック
 			// レンダラーの更新
@@ -529,7 +576,7 @@ void CManager::Update(void)
 			// バッチ描画エフェクトの更新
 			m_pEffectBatching->Update();
 		}
-
+		
 		if (m_bResetCall == true)
 		{// リセットコールが呼ばれていた
 			// リセット
@@ -631,6 +678,7 @@ void CManager::Reset(void)
 {
 	// ゲームオブジェクトの破棄
 	CObject::ReleaseAll();
+	m_pLeaf->Reset();
 	m_pEffectBatching->Reset();
 	m_pMapObject->Reset();
 
@@ -667,6 +715,9 @@ void CManager::Reset(void)
 
 	// 配置オブジェクトの読み込み
 	CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
+
+	// 草の設定
+	m_pLeaf->Random(25000);
 }
 
 //========================================================================

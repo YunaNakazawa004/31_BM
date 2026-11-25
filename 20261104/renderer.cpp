@@ -10,6 +10,7 @@
 #include "manager.h"
 #include "debugproc.h"
 #include "effect_batching.h"
+#include "leaf.h"
 #include "object.h"
 #include "camera.h"
 #include "shadowSt.h"
@@ -170,6 +171,15 @@ void CRenderer::Draw(void)
 
 		// UI以外のオブジェクトの描画
 		CObject::DrawWOUI();
+
+		// 葉
+		CLeaf* pLeaf = CManager::GetLeaf();
+
+		if (pLeaf != nullptr)
+		{// NULLチェック
+			// 葉の描画
+			pLeaf->Draw();
+		}
 
 		// ステンシルシャドウ
 		CShadowSt::DrawShadow();

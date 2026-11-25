@@ -87,6 +87,14 @@ public:
 private:
 	HRESULT SetBone(const char* pFilename);
 
+	// 影
+	typedef struct
+	{
+		CShadowSt* pShadow;				// 影
+		std::vector<int> vnShadowVtx;	// 影の頂点の番号
+		int nNumShadowVtx;				// 影の頂点の総数
+	}Shadow;
+
 	LPDIRECT3DVERTEXBUFFER9 m_pVtxBuff;			// 頂点バッファへのポインタ
 	LPDIRECT3DINDEXBUFFER9 m_pIdxBuff;			// インデックスバッファへのポインタ
 	std::vector<CBone*> m_vpBone;				// ボーンのインスタンス
@@ -96,8 +104,6 @@ private:
 	float* m_pWeightValue;						// 各ボーンから受けるウェイト
 	int m_nNumVtx;								// 頂点の総数
 	int m_nNumIdx;								// インデックスの総数
-	std::vector<int> m_vnShadowVtx;				// 影の頂点の番号
-	int m_nNumShadowVtx;						// 影の頂点の総数
 	CMotion* m_pMotion;							// モーションへのポインタ
 
 	D3DXMATRIX m_mtxWorld;			// ワールドマトリックス
@@ -112,7 +118,8 @@ private:
 	float m_fRadius;				// 半径
 	float m_fHeight;				// 高さ
 
-	CShadowSt* m_pShadow;			// 影
+	std::vector<Shadow*> m_vpShadow;			// 影
+	int m_nNumShadow;				// 影の数
 
 	STATE m_state;					// 状態
 	int m_nCounterState;			// 状態カウンター
