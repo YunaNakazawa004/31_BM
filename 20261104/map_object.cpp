@@ -10,11 +10,13 @@
 #include "debugproc.h"
 #include "input.h"
 #include "sound.h"
+#include "Xmodel.h"
 
 #include "object.h"
 #include "objectX.h"
 #include "particle3D.h"
-#include "Xmodel.h"
+#include "map.h"
+#include "water.h"
 
 #include <fstream>
 #include <iostream>
@@ -63,19 +65,44 @@ void CMapObject::Unload(void)
 //========================================================================
 // 生成処理
 //========================================================================
-void CMapObject::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const int mapObj, const int nIdxModel)
+void CMapObject::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const int nIdxModel)
 {
-	switch (mapObj)
-	{
-	case MAP_OBJ_ROCK:			// 岩を生成
-		m_vpObject.push_back(CObjectX::Create(pos, rot, CObject::TYPE_MAPOBJECT, m_vModelFileIdx.at(nIdxModel)));
-		m_vType.push_back(mapObj);
-
-		break;
+	if (nIdxModel < 0 || nIdxModel >= m_nNumObjectFile)
+	{// 範囲外
+		return;
 	}
+
+	// 生成
+	m_vpObject.push_back(CObjectX::Create(pos, rot, CObject::TYPE_MAPOBJECT, m_vModelFileIdx.at(nIdxModel)));
+	m_vType.push_back(nIdxModel);
 
 	if (m_vpObject.at(m_nNumObject) != NULL)
 	{// 生成できた
+		// 位置を調整
+		float fHeightM = 0.0f;		// 地面の高さ
+		D3DXVECTOR2 polygonIdxM = { -1.0f,-1.0f };		// ポリゴン番号
+		float fHeightW = 0.0f;		// 地面の高さ
+		D3DXVECTOR2 polygonIdxW = { -1.0f,-1.0f };		// ポリゴン番号
+		float fHeight = 0.0f;
+
+		// ポリゴン番号を取得
+		polygonIdxM = CManager::GetMap()->GetPolygonIdx(pos);
+
+		// 地面の高さを取得
+		fHeightM = CManager::GetMap()->GetHeight(pos, polygonIdxM);
+		
+		// ポリゴン番号を取得
+		polygonIdxW = CManager::GetWater()->GetPolygonIdx(pos);
+
+		// 地面の高さを取得
+		fHeightW = CManager::GetWater()->GetHeight(pos, polygonIdxW);
+
+		// 高いほうの高さにする
+		fHeight = (fHeightM > fHeightW) ? fHeightM : fHeightW;
+
+		// 位置を設定
+		m_vpObject.at(m_nNumObject)->SetPosition(D3DXVECTOR3(pos.x, fHeight, pos.z));
+
 		// 総数をカウントアップ
 		m_nNumObject++;
 	}

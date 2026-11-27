@@ -36,6 +36,8 @@ class CEffectBatching;
 class CBallManager;
 class CWind;
 class CLeaf;
+class CMap;
+class CWater;
 class CMapObject;
 class CTcpClient;
 
@@ -68,6 +70,8 @@ public:
 	static CBallManager* GetBallManager(void) { return m_pBallManager; }
 	static CWind* GetWind(void) { return m_pWind; }
 	static CLeaf* GetLeaf(void) { return m_pLeaf; }
+	static CMap* GetMap(void) { return m_pMap; }
+	static CWater* GetWater(void) { return m_pWater; }
 	static CMapObject* GetMapObject(void) { return m_pMapObject; }
 	static CTcpClient* GetTcpClient(void) { return m_pTcpClient; }
 
@@ -75,8 +79,10 @@ public:
 	static void SetFPS(const int nCountFPS) { m_nCountFPS = nCountFPS; };
 	static bool GetPause(void) { return m_bPause; }
 	static void SetPause(const bool bPause) { m_bPause = bPause; }
-	static void SetLimit(const D3DXVECTOR2 limit) { m_limit.x = limit.x; m_limit.y = limit.y; }
+	static void SetLimit(const D3DXVECTOR2 limit) { m_limit = limit; }
+	static void SetCenter(const D3DXVECTOR3 center) { m_center = center; }
 	static D3DXVECTOR2 GetLimit(void) { return m_limit; }
+	static D3DXVECTOR3 GetCenter(void) { return m_center; }
 
 	template <class T> static HRESULT CreateInstance(T** instance);
 	static void Reset(void);
@@ -102,6 +108,8 @@ private:
 	static CBallManager* m_pBallManager;			// ボールマネージャーのインスタンス
 	static CWind* m_pWind;							// 風のインスタンス
 	static CLeaf* m_pLeaf;							// 葉のインスタンス
+	static CMap* m_pMap;							// マップのインスタンス
+	static CWater* m_pWater;						// 水面のインスタンス
 	static CMapObject* m_pMapObject;				// 配置オブジェクトのインスタンス
 	static CTcpClient* m_pTcpClient;				// TCP送受信のインスタンス
 
@@ -110,6 +118,7 @@ private:
 	static bool m_bResetCall;		// リセットしたいかどうか
 	static HWND m_hWnd;				// 保存用
 	static D3DXVECTOR2 m_limit;		// 移動限界
+	static D3DXVECTOR3 m_center;	// マップの中心
 };
 
 //************************************************************************

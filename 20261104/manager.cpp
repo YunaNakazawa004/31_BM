@@ -36,6 +36,8 @@
 #include "map_object.h"
 #include "grass.h"
 #include "leaf.h"
+#include "map.h"
+#include "water.h"
 
 #include "effect2D.h"
 #include "effect3D.h"
@@ -60,6 +62,8 @@ CEffectBatching* CManager::m_pEffectBatching = nullptr;	// ƒoƒbƒ`•`‰æƒGƒtƒFƒNƒg‚
 CBallManager* CManager::m_pBallManager = nullptr;		// ƒ{[ƒ‹ƒ}ƒl[ƒWƒƒ[‚ÌƒCƒ“ƒXƒ^ƒ“ƒX
 CWind* CManager::m_pWind = nullptr;						// •—‚ÌƒCƒ“ƒXƒ^ƒ“ƒX
 CLeaf* CManager::m_pLeaf = nullptr;						// —t‚ÌƒCƒ“ƒXƒ^ƒ“ƒX
+CMap* CManager::m_pMap = nullptr;						// ƒ}ƒbƒv‚ÌƒCƒ“ƒXƒ^ƒ“ƒX
+CWater* CManager::m_pWater = nullptr;					// …–Ê‚ÌƒCƒ“ƒXƒ^ƒ“ƒX
 CMapObject* CManager::m_pMapObject = nullptr;			// ”z’uƒIƒuƒWƒFƒNƒg‚ÌƒCƒ“ƒXƒ^ƒ“ƒX
 CTcpClient* CManager::m_pTcpClient = nullptr;			// TCP‘—óM‚ÌƒCƒ“ƒXƒ^ƒ“ƒX
 int CManager::m_nCountFPS = 0;							// FPSƒJƒEƒ“ƒ^[
@@ -67,6 +71,7 @@ bool CManager::m_bPause = false;						// ƒ|[ƒY‚·‚é‚©‚µ‚È‚¢‚©
 bool CManager::m_bResetCall = false;					// ƒŠƒZƒbƒg‚µ‚½‚¢‚©‚Ç‚¤‚©
 HWND CManager::m_hWnd = nullptr;						// •Û‘¶—p
 D3DXVECTOR2 CManager::m_limit = DEFAULT_VECTOR2;		// ˆÚ“®ŒÀŠE
+D3DXVECTOR3 CManager::m_center = DEFAULT_VECTOR3;		// ƒ}ƒbƒv‚Ì’†S
 
 //========================================================================
 // ƒ}ƒl[ƒWƒƒ[ƒNƒ‰ƒX‚ÌƒRƒ“ƒXƒgƒ‰ƒNƒ^
@@ -89,6 +94,8 @@ CManager::CManager()
 	m_pBallManager = nullptr;
 	m_pWind = nullptr;
 	m_pLeaf = nullptr;
+	m_pMap = nullptr;
+	m_pWater = nullptr;
 	m_pMapObject = nullptr;
 	m_pTcpClient = nullptr;
 	m_nCountFPS = 0;
@@ -96,6 +103,7 @@ CManager::CManager()
 	m_bResetCall = false;
 	m_hWnd = nullptr;
 	m_limit = DEFAULT_VECTOR2;
+	m_center = DEFAULT_VECTOR3;
 }
 
 //========================================================================
@@ -222,7 +230,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 			return E_FAIL;
 		}
 	}
-	
+
 	// ”z’uƒIƒuƒWƒFƒNƒg‚Ì¶¬
 	if (SUCCEEDED(CreateInstance(&m_pMapObject)))
 	{// ”z’uƒIƒuƒWƒFƒNƒg‚Ì¶¬‚É¬Œ÷
@@ -276,8 +284,10 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	CEffectBatching::Load();
 	CNumber::Load();
 	CGrass::Load();
+	CWater::Load();
 	CShadowSt::Load("data\\MODEL\\shadowSt.x");
 	CLeaf::Load("data\\TEXTURE\\grass001mono.png");
+	CMap::Load("data\\TEXTURE\\sand.jpg", "data\\TEXTURE\\sand.jpg");
 
 	// ƒoƒbƒ`•`‰æƒGƒtƒFƒNƒg‚Ì¶¬
 	if (m_pEffectBatching == nullptr)
@@ -291,7 +301,33 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 			return E_FAIL;
 		}
 	}
+
+	// ƒ}ƒbƒv‚Ì¶¬
+	if (m_pMap == nullptr)
+	{// NULLƒ`ƒFƒbƒN
+		m_pMap = CMap::Create(DEFAULT_VECTOR3, DEFAULT_VECTOR3, D3DXVECTOR2(300.0f, 300.0f), D3DXVECTOR2(100.0f, 100.0f));
+
+		if (m_pMap == nullptr)
+		{// NULLƒ`ƒFƒbƒN
+			OutputDebugStringA("! ! ! ƒ}ƒbƒv‚Ì¶¬‚É¸”s‚µ‚Ü‚µ‚½ ! ! !\n");
+
+			return E_FAIL;
+		}
+	}
 	
+	// …–Ê‚Ì¶¬
+	if (m_pWater == nullptr)
+	{// NULLƒ`ƒFƒbƒN
+		m_pWater = CWater::Create(D3DXVECTOR3(1000.0f, -100.0f, 0.0f), DEFAULT_VECTOR3, D3DXVECTOR2(50.0f, 300.0f), D3DXVECTOR2(100.0f, 100.0f));
+
+		if (m_pWater == nullptr)
+		{// NULLƒ`ƒFƒbƒN
+			OutputDebugStringA("! ! ! …–Ê‚Ì¶¬‚É¸”s‚µ‚Ü‚µ‚½ ! ! !\n");
+
+			return E_FAIL;
+		}
+	}
+
 	// ƒtƒB[ƒ‹ƒh‚Ì¶¬
 	CFile::SetObject("data\\object.txt", CObject::TYPE_FIELD);
 
@@ -324,9 +360,6 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// ”z’uƒIƒuƒWƒFƒNƒg‚Ì“Ç‚İ‚İ
 	CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
 
-	// ‘
-	//CGrass::Create(D3DXVECTOR3(0.0f, 1.0f,0.0f), D3DXVECTOR2(30.0f, 200.0f), D3DXVECTOR2(50.0f, 50.0f));
-
 	// —t‚Ì¶¬
 	if (m_pLeaf == nullptr)
 	{// NULLƒ`ƒFƒbƒN
@@ -340,7 +373,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 		}
 
 		// ‘‚Ìİ’è
-		m_pLeaf->Random(25000);
+		m_pLeaf->Random(13000);
 	}
 
 	// FPSƒJƒEƒ“ƒ^‚ğ‰Šú‰»
@@ -359,6 +392,8 @@ void CManager::Uninit(void)
 	CObject::ReleaseAll();
 
 	// ƒIƒuƒWƒFƒNƒg‚Ìƒ‚ƒfƒ‹‚ğ”jŠü
+	CWater::Unload();
+	CMap::Unload();
 	CLeaf::Unload();
 	CShadowSt::Unload();
 	CEffectX::Unload();
@@ -378,11 +413,17 @@ void CManager::Uninit(void)
 	{// NULLƒ`ƒFƒbƒN
 		m_pWind = nullptr;
 	}
-	
+
 	// ƒ{[ƒ‹‚Ì”jŠü
 	if (m_pBallManager != nullptr)
 	{// NULLƒ`ƒFƒbƒN
 		m_pBallManager = nullptr;
+	}
+	
+	// ƒ}ƒbƒv‚Ì”jŠü
+	if (m_pMap != nullptr)
+	{// NULLƒ`ƒFƒbƒN
+		m_pMap = nullptr;
 	}
 
 	// —t‚Ì”jŠü
@@ -394,7 +435,7 @@ void CManager::Uninit(void)
 		delete m_pLeaf;
 		m_pLeaf = nullptr;
 	}
-	
+
 	// ƒoƒbƒ`•`‰æƒGƒtƒFƒNƒg‚Ì”jŠü
 	if (m_pEffectBatching != nullptr)
 	{// NULLƒ`ƒFƒbƒN
@@ -440,7 +481,7 @@ void CManager::Uninit(void)
 		delete m_pMapObject;
 		m_pMapObject = nullptr;
 	}
-	
+
 	// ƒfƒoƒbƒO•\¦‚Ì”jŠü
 	if (m_pDebugProc != nullptr)
 	{// NULLƒ`ƒFƒbƒN
@@ -564,7 +605,7 @@ void CManager::Update(void)
 			// ƒŒƒ“ƒ_ƒ‰[‚ÌXV
 			m_pRenderer->Update();
 		}
-		
+
 		if (m_pMapObject != nullptr)
 		{// NULLƒ`ƒFƒbƒN
 			// ”z’uƒIƒuƒWƒFƒNƒg‚ÌXV
@@ -576,7 +617,7 @@ void CManager::Update(void)
 			// ƒoƒbƒ`•`‰æƒGƒtƒFƒNƒg‚ÌXV
 			m_pEffectBatching->Update();
 		}
-		
+
 		if (m_bResetCall == true)
 		{// ƒŠƒZƒbƒgƒR[ƒ‹‚ªŒÄ‚Î‚ê‚Ä‚¢‚½
 			// ƒŠƒZƒbƒg
@@ -684,9 +725,33 @@ void CManager::Reset(void)
 
 	m_pBallManager = nullptr;
 	m_pWind = nullptr;
+	m_pWater = nullptr;
+	m_pMap = nullptr;
 
 	// ƒ|[ƒY‚ğ‰ğœ
 	m_bPause = false;
+
+	// ƒ}ƒbƒv‚Ì¶¬
+	if (m_pMap == nullptr)
+	{// NULLƒ`ƒFƒbƒN
+		m_pMap = CMap::Create(DEFAULT_VECTOR3, DEFAULT_VECTOR3, D3DXVECTOR2(300.0f, 300.0f), D3DXVECTOR2(100.0f, 100.0f));
+
+		if (m_pMap == nullptr)
+		{// NULLƒ`ƒFƒbƒN
+			OutputDebugStringA("! ! ! ƒ}ƒbƒv‚Ì¶¬‚É¸”s‚µ‚Ü‚µ‚½ ! ! !\n");
+		}
+	}
+
+	// …–Ê‚Ì¶¬
+	if (m_pWater == nullptr)
+	{// NULLƒ`ƒFƒbƒN
+		m_pWater = CWater::Create(D3DXVECTOR3(1000.0f, -100.0f,0.0f), DEFAULT_VECTOR3, D3DXVECTOR2(100.0f, 300.0f), D3DXVECTOR2(100.0f, 100.0f));
+
+		if (m_pWater == nullptr)
+		{// NULLƒ`ƒFƒbƒN
+			OutputDebugStringA("! ! ! …–Ê‚Ì¶¬‚É¸”s‚µ‚Ü‚µ‚½ ! ! !\n");
+		}
+	}
 
 	// ƒtƒB[ƒ‹ƒh‚Ì¶¬
 	CFile::SetObject("data\\object.txt", CObject::TYPE_FIELD);
@@ -717,7 +782,7 @@ void CManager::Reset(void)
 	CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
 
 	// ‘‚Ìİ’è
-	m_pLeaf->Random(25000);
+	m_pLeaf->Random(13000);
 }
 
 //========================================================================

@@ -235,6 +235,9 @@ void CMeshFieldM::Draw(void)
 	pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, 0, ((int)block.x + 1) * ((int)block.y + 1), 0,
 		(((int)block.x) * ((int)block.y) * 2) + (((int)block.y - 1) * 4));
 
+	// テクスチャステージステートの設定
+	pDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+
 	// 頂点法線正規化をオフ
 	pDevice->SetRenderState(D3DRS_NORMALIZENORMALS, FALSE);
 }
@@ -864,6 +867,7 @@ float CMeshFieldM::GetHeight(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx
 	// ローカル変数
 	CDebugProc* pDebugProc = CManager::GetDebugProc();					// デバッグ表示の取得
 	D3DXVECTOR3 aVecLine[3], aVecToPos[3];		// 境界線ベクトル、現在位置へのベクトル
+	D3DXVECTOR3 posField = GetPosition();
 	D3DXVECTOR2 block = GetBlock();
 	D3DXVECTOR2 size = GetSize();
 	float fposLine;			// 外積
@@ -926,7 +930,7 @@ float CMeshFieldM::GetHeight(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx
 			// 頂点バッファをアンロックする
 			GetVtxBuff()->Unlock();
 
-			return fHeight;
+			return fHeight + posField.y;
 		}
 	}
 	else
@@ -985,7 +989,7 @@ float CMeshFieldM::GetHeight(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx
 			// 頂点バッファをアンロックする
 			GetVtxBuff()->Unlock();
 
-			return fHeight;
+			return fHeight + posField.y;
 		}
 	}
 	else
@@ -1287,10 +1291,10 @@ HRESULT CMeshFieldM::ReadData(const char* pFilename)
 		file.read((char*)&nNumIdx, sizeof(nNumIdx));
 
 		// 現在の設定との整合性をチェック
-		if (block == block && size == size && m_nNumVtx == nNumVtx && m_nNumIdx == nNumIdx)
+		if (GetBlock() == block && GetSize() == size && m_nNumVtx == nNumVtx && m_nNumIdx == nNumIdx)
 		{// 全て同じなら代入
-			block = block;
-			size = size;
+			SetBlock(block);
+			SetSize(size);
 			m_nNumVtx = nNumVtx;
 			m_nNumIdx = nNumIdx;
 		}
@@ -1303,8 +1307,8 @@ HRESULT CMeshFieldM::ReadData(const char* pFilename)
 			CreateIdxBuff(nNumIdx);
 
 			// 代入
-			block = block;
-			size = size;
+			SetBlock(block);
+			SetSize(size);
 			m_nNumVtx = nNumVtx;
 			m_nNumIdx = nNumIdx;
 		}

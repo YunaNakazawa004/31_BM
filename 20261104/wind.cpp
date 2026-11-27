@@ -21,6 +21,8 @@
 #include "meshorbit.h"
 #include "grass.h"
 #include "leaf.h"
+#include "map.h"
+#include "water.h"
 
 //************************************************************************
 // ƒ}ƒNƒ’è‹`
@@ -255,7 +257,7 @@ void CWind::Update(void)
 	SetPosition(pos);
 
 	// Ž©“®ˆÚ“®
-	AutoMove(D3DXVECTOR3(0.0f, 0.0f, 1.0f));
+	AutoMove(D3DXVECTOR3(0.0f, 0.0f, 0.5f));
 
 	if (m_pBird != nullptr)
 	{// ’¹‚ª¶¬‚³‚ê‚Ä‚¢‚é
@@ -379,18 +381,11 @@ void CWind::WindAffect(CBall* pBall)
 	float fSumAngle = (fWindAngle + fDistAngle) / 2.0f;
 	CorrectAngle(&fSumAngle, fSumAngle - ballRotDest.y);
 
-#ifdef _DEBUG
-	D3DXVECTOR3 line = GetPosition();
-	line.x += sinf(fSumAngle) * m_fStrength * 10.0f;
-	line.z += cosf(fSumAngle) * m_fStrength * 10.0f;
-	CLine::Create(GetPosition(), line, COLOR_MAGENTA, COLOR_WHITE);
-#endif
-
 	// •½–Ê‹——£
-	D3DXVECTOR2 dist = D3DXVECTOR2(GetPosition().x - pBall->GetPosition().x, GetPosition().y - pBall->GetPosition().y);
+	D3DXVECTOR2 dist = D3DXVECTOR2(GetPosition().x - pBall->GetPosition().x, GetPosition().z - pBall->GetPosition().z);
 	float fDist = D3DXVec2Length(&dist);
 
-	if (fDist > 200.0f)
+	if (fDist > 500.0f)
 	{// ‰“‚·‚¬‚éê‡‚Í–³Ž‹
 		return;
 	}
@@ -400,7 +395,7 @@ void CWind::WindAffect(CBall* pBall)
 	pBall->SetRotDest(ballRotDest);
 
 	// ‰ñ“]—Ê‚ðÝ’è
-	pBall->AddValueRot(m_fStrength * 0.0001f * ((200.0f - fDist) * 0.01f));
+	pBall->AddValueRot(m_fStrength * 0.0001f * ((500.0f - fDist) * 0.01f));
 }
 
 //========================================================================

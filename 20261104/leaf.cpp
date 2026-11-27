@@ -12,10 +12,11 @@
 #include "sound.h"
 #include "Xmodel.h"
 #include "texture.h"
+#include "debugproc.h"
 
 #include "particle3D.h"
 #include "camera.h"
-#include "debugproc.h"
+#include "map.h"
 
 //************************************************************************
 // マクロ定義
@@ -127,6 +128,7 @@ CLeaf::CLeaf()
 	m_vStart.clear();
 	m_vNor.clear();
 	m_vfFlow.clear();
+	m_vbFinish.clear();
 	m_nNumFlow = 0;
 }
 
@@ -375,8 +377,18 @@ void CLeaf::Set(const D3DXVECTOR3 pos)
 		return;
 	}
 
+	// 位置を調整
+	float fHeight = 0.0f;		// 地面の高さ
+	D3DXVECTOR2 polygonIdx = { -1.0f,-1.0f };		// ポリゴン番号
+
+	// ポリゴン番号を取得
+	polygonIdx = CManager::GetMap()->GetPolygonIdx(pos);
+
+	// 地面の高さを取得
+	fHeight = CManager::GetMap()->GetHeight(pos, polygonIdx);
+
 	// 各配列に追加
-	m_vPos.push_back(pos);
+	m_vPos.push_back(D3DXVECTOR3(pos.x, fHeight, pos.z));
 	m_vRot.push_back(DEFAULT_VECTOR3);
 	m_vRotShake.push_back(DEFAULT_VECTOR3);
 	m_vRotOff.push_back(DEFAULT_VECTOR3);
@@ -435,9 +447,9 @@ void CLeaf::Random(const int nValue)
 		posOff.z = (((nCount / (nOneArea * (int)block.y)) % (int)block.y) * fLengthAreaZ) - (CManager::GetLimit().y);
 
 		// 区画内での位置を決める
-		pos.x = posOff.x + (rand() % (int)(fLengthAreaX));
-		pos.y = posOff.y;
-		pos.z = posOff.z + (rand() % (int)(fLengthAreaZ));
+		pos.x = CManager::GetCenter().x + posOff.x + (rand() % (int)(fLengthAreaX));
+		pos.y = CManager::GetCenter().y + posOff.y;
+		pos.z = CManager::GetCenter().z + posOff.z + (rand() % (int)(fLengthAreaZ));
 
 		// 重なり確認
 		//if (CollisionAll(pos, 1.0f, true) == false)		// 他オブジェクトとの当たり判定にする（今後）
@@ -555,6 +567,7 @@ void CLeaf::SetStartFlow(const D3DXVECTOR3 start, const D3DXVECTOR3 rot)
 	m_vStart.push_back(startXZ);
 	m_vfFlow.push_back(0.0f);
 	m_vNor.push_back(nor);
+	m_vbFinish.push_back(false);
 	D3DXVec2Normalize(&m_vNor.at(m_nNumFlow), &m_vNor.at(m_nNumFlow));
 
 	m_nNumFlow++;
@@ -638,6 +651,11 @@ void CLeaf::Flow(void)
 			if (fFlowCorrect >= D3DX_PI * 2.0f)
 			{// 一周分
 				fFlowCorrect = 0.0f;
+
+				if (pLongestLeaf[nCntStart] == nCntLeaf)
+				{// 最も遠い頂点が一周した
+					m_vbFinish.at(nCntStart) = true;
+				}
 			}
 
 			fAverage += fFlowCorrect;		// 平均を取るために加算
@@ -683,6 +701,22 @@ void CLeaf::Flow(void)
 		delete[] pLongestLeaf;
 		pLongestLeaf = nullptr;
 	}
+
+	for (int nCntStart = 0; nCntStart < m_nNumFlow; nCntStart++)
+	{
+		if (m_vbFinish.at(nCntStart) == true)
+		{// 終了している場合
+			m_vStart.erase(m_vStart.begin() + nCntStart);
+			m_vNor.erase(m_vNor.begin() + nCntStart);
+			m_vfFlow.erase(m_vfFlow.begin() + nCntStart);
+			m_vbFinish.erase(m_vbFinish.begin() + nCntStart);
+
+			m_nNumFlow--;
+
+			// はじめからもう一度確認
+			nCntStart = 0;
+		}
+	}
 }
 
 //=============================================================================
@@ -704,5 +738,7 @@ void CLeaf::Reset(void)
 	m_vStart.clear();
 	m_vNor.clear();
 	m_vfFlow.clear();
+	m_vbFinish.clear();
 	m_nNumUse = 0;
+	m_nNumFlow = 0;
 }

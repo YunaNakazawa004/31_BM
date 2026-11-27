@@ -105,9 +105,9 @@ CObject* CFile::SetObject(const char* pFilename, const CObject::TYPE type)
 				{// フィールド設定を終わる
 					CField::Load(pFieldTexture.c_str());
 
-					// フィールドを生成
-					CField::Create(pos, size.x * 0.5f, size.z * 0.5f);
-				
+					// マップの中心を設定
+					CManager::SetCenter(pos);
+
 					// 移動限界を設定
 					CManager::SetLimit(D3DXVECTOR2(size.x * 0.5f, size.z * 0.5f));
 
@@ -306,7 +306,7 @@ CObject* CFile::SetObject(const char* pFilename, const CObject::TYPE type)
 
 					file >> line;				// 次の文字
 
-					for (int nCntFile = 0; nCntFile < nNumModelFile; nCntFile++)
+					for (int nCntFile = 0; nCntFile < nNumObject; nCntFile++)
 					{
 						if (line.find("OBJECT") != std::string::npos)
 						{// 配置オブジェクト
@@ -349,7 +349,7 @@ CObject* CFile::SetObject(const char* pFilename, const CObject::TYPE type)
 						if (line.find("END_OBJECT") != std::string::npos)
 						{// 配置オブジェクト
 							// 生成
-							pMapObject->Create(pos, rot, nIdxModel, nIdxModel);
+							pMapObject->Create(pos, rot, nIdxModel);
 
 							file >> line;				// 次の文字
 						}

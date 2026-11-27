@@ -28,6 +28,7 @@
 #include "shadowSt.h"
 #include "map_object.h"
 #include "leaf.h"
+#include "map.h"
 
 //************************************************************************
 // マクロ定義
@@ -274,9 +275,19 @@ void CBall::Update(void)
 	m_move.y += GRAVITY;
 	m_fValueRot += (0.0f - m_fValueRot) * SPEED_INERTIA;
 
-	if (pos.y - m_fRadius < 0.0f)
+	// 位置を調整
+	float fHeight = 0.0f;		// 地面の高さ
+	D3DXVECTOR2 polygonIdx = { -1.0f,-1.0f };		// ポリゴン番号
+
+	// ポリゴン番号を取得
+	polygonIdx = CManager::GetMap()->GetPolygonIdx(pos);
+
+	// 地面の高さを取得
+	fHeight = CManager::GetMap()->GetHeight(pos, polygonIdx);
+
+	if (pos.y - m_fRadius < fHeight)
 	{// 地面との当たり判定
-		pos.y = m_fRadius;
+		pos.y = m_fRadius + fHeight;
 
 		if (m_nCounter % 10 == 0 && MOVEMENT > 0.0f)
 		{// 一定間隔で移動時に
@@ -305,21 +316,21 @@ void CBall::Update(void)
 #endif
 
 	// 移動制限
-	if (pos.x + m_fRadius > CManager::GetLimit().x)
+	if (pos.x + m_fRadius > CManager::GetLimit().x + CManager::GetCenter().x)
 	{// X上限
-		pos.x = CManager::GetLimit().x - m_fRadius;
+		pos.x = CManager::GetLimit().x + CManager::GetCenter().x - m_fRadius;
 	}
-	else if (pos.x - m_fRadius < -CManager::GetLimit().x)
+	else if (pos.x - m_fRadius < -CManager::GetLimit().x + CManager::GetCenter().x)
 	{// X下限
-		pos.x = -CManager::GetLimit().x + m_fRadius;
+		pos.x = -CManager::GetLimit().x + CManager::GetCenter().x + m_fRadius;
 	}
-	if (pos.z + m_fRadius > CManager::GetLimit().y)
+	if (pos.z + m_fRadius > CManager::GetLimit().y + CManager::GetCenter().z)
 	{// Z上限
-		pos.z = CManager::GetLimit().y - m_fRadius;
+		pos.z = CManager::GetLimit().y + CManager::GetCenter().z - m_fRadius;
 	}
-	else if (pos.z - m_fRadius < -CManager::GetLimit().y)
+	else if (pos.z - m_fRadius < -CManager::GetLimit().y + CManager::GetCenter().z)
 	{// Z下限
-		pos.z = -CManager::GetLimit().y + m_fRadius;
+		pos.z = -CManager::GetLimit().y + CManager::GetCenter().z + m_fRadius;
 	}
 
 	// 目的の向きを修正

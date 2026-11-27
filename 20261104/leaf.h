@@ -61,6 +61,7 @@ private:
 	std::vector<D3DXVECTOR2> m_vStart;		// 波紋の開始位置
 	std::vector<D3DXVECTOR2> m_vNor;		// 波紋の指向性
 	std::vector<float> m_vfFlow;			// 波紋の値
+	std::vector<bool> m_vbFinish;			// 波紋が終わったかどうか
 	int m_nNumFlow;							// 波紋の数
 };
 

@@ -164,6 +164,7 @@
     <ClCompile Include="line.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="manager.cpp" />
+    <ClCompile Include="map.cpp" />
     <ClCompile Include="map_object.cpp" />
     <ClCompile Include="mesh.cpp" />
     <ClCompile Include="meshcylinder.cpp" />
@@ -198,6 +199,7 @@
     <ClCompile Include="tcp_client.cpp" />
     <ClCompile Include="texture.cpp" />
     <ClCompile Include="wallMM.cpp" />
+    <ClCompile Include="water.cpp" />
     <ClCompile Include="wind.cpp" />
     <ClCompile Include="Xmodel.cpp" />
   </ItemGroup>
@@ -220,6 +222,7 @@
     <ClInclude Include="line.h" />
     <ClInclude Include="main.h" />
     <ClInclude Include="manager.h" />
+    <ClInclude Include="map.h" />
     <ClInclude Include="map_object.h" />
     <ClInclude Include="mesh.h" />
     <ClInclude Include="meshcylinder.h" />
@@ -255,6 +258,7 @@
     <ClInclude Include="tcp_client.h" />
     <ClInclude Include="texture.h" />
     <ClInclude Include="wallMM.h" />
+    <ClInclude Include="water.h" />
     <ClInclude Include="wind.h" />
     <ClInclude Include="Xmodel.h" />
   </ItemGroup>

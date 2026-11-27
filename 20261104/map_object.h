@@ -26,19 +26,12 @@ class CObjectX;
 class CMapObject
 {
 public:
-	// 生成可能な配置オブジェクト
-	enum MAP_OBJ
-	{
-		MAP_OBJ_ROCK = 0,		// 岩
-		MAP_OBJ_MAX
-	};
-
 	CMapObject();
 	virtual ~CMapObject();
 
 	HRESULT Load(const char* pFilename);
 	void Unload(void);
-	void Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const int mapObj, const int nIdxModel);
+	void Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const int nIdxModel);
 	HRESULT Init(void);
 	void Uninit(void);
 	void Update(void);
