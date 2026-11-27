@@ -161,7 +161,7 @@ void CRenderer::Update(void)
 void CRenderer::Draw(void)
 {
 	// 画面クリア(バックバッファとZバッファとステンシルバッファのクリア)
-	m_pD3DDevice->Clear(0, nullptr, (D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL), D3DCOLOR_RGBA(0, 0, 0, 0), 1.0f, 0);
+	m_pD3DDevice->Clear(0, nullptr, (D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL), D3DCOLOR_RGBA(90, 149, 237, 0), 1.0f, 0);
 
 	// 描画開始
 	if (SUCCEEDED(m_pD3DDevice->BeginScene()))
@@ -181,8 +181,14 @@ void CRenderer::Draw(void)
 			pLeaf->Draw();
 		}
 
+		// フォグを無効にする
+		m_pD3DDevice->SetRenderState(D3DRS_FOGENABLE, FALSE);
+
 		// ステンシルシャドウ
 		CShadowSt::DrawShadow();
+
+		// フォグを有効にする
+		m_pD3DDevice->SetRenderState(D3DRS_FOGENABLE, TRUE);
 
 		// バッチ描画エフェクト
 		CEffectBatching* pEffectBatching = CManager::GetEffectBatching();

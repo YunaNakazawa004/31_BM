@@ -30,6 +30,7 @@ class CSound;
 class CDebugProc;
 class CCamera;
 class CLight;
+class CFog;
 class CTexture;
 class CXModel;
 class CEffectBatching;
@@ -64,6 +65,7 @@ public:
 	static CDebugProc* GetDebugProc(void) { return m_pDebugProc; }
 	static CCamera* GetCamera(void) { return m_pCamera; }
 	static CLight* GetLight(void) { return m_pLight; }
+	static CFog* GetFog(void) { return m_pFog; }
 	static CTexture* GetTexture(void) { return m_pTexture; }
 	static CXModel* GetXModel(void) { return m_pXModel; }
 	static CEffectBatching* GetEffectBatching(void) { return m_pEffectBatching; }
@@ -102,6 +104,7 @@ private:
 	static CDebugProc* m_pDebugProc;				// デバッグ表示のインスタンス
 	static CCamera* m_pCamera;						// カメラのインスタンス
 	static CLight* m_pLight;						// ライトのインスタンス
+	static CFog* m_pFog;							// フォグのインスタンス
 	static CTexture* m_pTexture;					// テクスチャのインスタンス
 	static CXModel* m_pXModel;						// モデル管理のインスタンス
 	static CEffectBatching* m_pEffectBatching;		// バッチ描画エフェクトのインスタンス

@@ -81,7 +81,6 @@ private:
 
 	CShadowSt* m_pShadowSt;		// ステンシルシャドウ
 
-	CMeshOrbit* m_pMeshOrbit;	// オービット
 	D3DXMATRIX m_mtxRot;		// 回転マトリックス（保存用）
 	D3DXQUATERNION m_quat;		// クォータニオン
 	D3DXVECTOR3 m_vecAxis;		// 回転軸

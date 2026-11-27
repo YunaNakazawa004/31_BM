@@ -149,7 +149,6 @@ CBall::CBall(const int nPriority) :CObjectX(nPriority)
 	m_state = STATE_NORMAL;
 	m_nCounterState = 0;
 	m_pShadowSt = nullptr;
-	m_pMeshOrbit = nullptr;
 	D3DXMatrixIdentity(&m_mtxRot);
 	D3DXQuaternionIdentity(&m_quat);
 	m_vecAxis = DEFAULT_VECTOR3;
@@ -361,17 +360,6 @@ void CBall::Update(void)
 
 	// ‹OÕ‚ðŒvŽZ
 	D3DXMATRIX mtxWorld = MatrixCalc();
-
-	if (m_pMeshOrbit == nullptr)
-	{// Å‰‚Í¶¬
-		m_pMeshOrbit = CMeshOrbit::Create(D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(0.0f, -1.0f, 0.0f),
-			COLOR_WHITE, COLOR_WHITE, &mtxWorld, "data\\TEXTURE\\sea.jpg", CObject::TYPE_MESHORBIT, 5);
-	}
-	else
-	{// ‘¶Ý‚·‚é‚È‚ç‚»‚ê‚ðŽg‚¤
-		m_pMeshOrbit->SetPosition(D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(0.0f, -1.0f, 0.0f),
-			COLOR_WHITE, COLOR_WHITE, &mtxWorld);
-	}
 
 	m_nCounter++;
 

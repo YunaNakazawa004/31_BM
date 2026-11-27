@@ -16,6 +16,8 @@
 #include "Xmodel.h"
 #include "camera.h"
 #include "light.h"
+#include "fog.h"
+
 #include "object.h"
 #include "object2D.h"
 #include "object2D_Multi.h"
@@ -56,6 +58,7 @@ CSound* CManager::m_pSound = nullptr;					// サウンドのインスタンス
 CDebugProc* CManager::m_pDebugProc = nullptr;			// デバッグ表示のインスタンス
 CCamera* CManager::m_pCamera = nullptr;					// カメラのインスタンス
 CLight* CManager::m_pLight = nullptr;					// ライトのインスタンス
+CFog* CManager::m_pFog = nullptr;						// フォグのインスタンス
 CTexture* CManager::m_pTexture = nullptr;				// テクスチャのインスタンス
 CXModel* CManager::m_pXModel = nullptr;					// モデル管理のインスタンス
 CEffectBatching* CManager::m_pEffectBatching = nullptr;	// バッチ描画エフェクトのインスタンス
@@ -88,6 +91,7 @@ CManager::CManager()
 	m_pDebugProc = nullptr;
 	m_pCamera = nullptr;
 	m_pLight = nullptr;
+	m_pFog = nullptr;
 	m_pTexture = nullptr;
 	m_pXModel = nullptr;
 	m_pEffectBatching = nullptr;
@@ -219,6 +223,18 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 		}
 	}
 
+	// フォグの生成
+	if (SUCCEEDED(CreateInstance(&m_pFog)))
+	{// フォグの生成に成功
+		// 初期化処理
+		if (FAILED(m_pFog->Init(COLOR_BEIGE, 1000.0f, 5000.0f)))
+		{// 初期化処理が失敗した場合
+			OutputDebugStringA("! ! ! フォグの初期化に失敗しました ! ! !\n");
+
+			return E_FAIL;
+		}
+	}
+
 	// デバッグ表示の生成
 	if (SUCCEEDED(CreateInstance(&m_pDebugProc)))
 	{// デバッグ表示の生成に成功
@@ -314,7 +330,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 			return E_FAIL;
 		}
 	}
-	
+
 	// 水面の生成
 	if (m_pWater == nullptr)
 	{// NULLチェック
@@ -419,7 +435,7 @@ void CManager::Uninit(void)
 	{// NULLチェック
 		m_pBallManager = nullptr;
 	}
-	
+
 	// マップの破棄
 	if (m_pMap != nullptr)
 	{// NULLチェック
@@ -492,6 +508,16 @@ void CManager::Uninit(void)
 		m_pDebugProc = nullptr;
 	}
 
+	// フォグの破棄
+	if (m_pFog != nullptr)
+	{// NULLチェック
+		// 終了処理
+		m_pFog->Uninit();
+
+		delete m_pFog;
+		m_pFog = nullptr;
+	}
+	
 	// ライトの破棄
 	if (m_pLight != nullptr)
 	{// NULLチェック
@@ -639,6 +665,12 @@ void CManager::Update(void)
 		m_pCamera->Update();
 	}
 
+	if (m_pFog != nullptr)
+	{// NULLチェック
+		// フォグの更新
+		m_pFog->Update();
+	}
+	
 	if (m_pLight != nullptr)
 	{// NULLチェック
 		// ライトの更新
@@ -745,7 +777,7 @@ void CManager::Reset(void)
 	// 水面の生成
 	if (m_pWater == nullptr)
 	{// NULLチェック
-		m_pWater = CWater::Create(D3DXVECTOR3(1000.0f, -100.0f,0.0f), DEFAULT_VECTOR3, D3DXVECTOR2(100.0f, 300.0f), D3DXVECTOR2(100.0f, 100.0f));
+		m_pWater = CWater::Create(D3DXVECTOR3(1000.0f, -100.0f, 0.0f), DEFAULT_VECTOR3, D3DXVECTOR2(100.0f, 300.0f), D3DXVECTOR2(100.0f, 100.0f));
 
 		if (m_pWater == nullptr)
 		{// NULLチェック
