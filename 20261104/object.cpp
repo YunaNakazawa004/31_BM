@@ -53,6 +53,7 @@ CObject::CObject()
 		m_nPriority = nCntPri;	// 優先順位を保存
 		m_nNumAll++;			// オブジェクトの総数をカウントアップ
 		m_bDeath = false;		// 死亡フラグを消しておく
+		m_bUpdate = true;		// 更新する設定
 
 #else
 		for (int nCntObj = 0; nCntObj < MAX_OBJECT; nCntObj++)
@@ -98,7 +99,8 @@ CObject::CObject(int nPriority)
 
 	m_nPriority = nPriority;	// 優先順位を保存
 	m_nNumAll++;				// オブジェクトの総数をカウントアップ
-	m_bDeath = false;		// 死亡フラグを消しておく
+	m_bDeath = false;			// 死亡フラグを消しておく
+	m_bUpdate = true;			// 更新する設定
 
 #else
 	for (int nCntObj = 0; nCntObj < MAX_OBJECT; nCntObj++)
@@ -292,7 +294,7 @@ void CObject::UpdateAll(void)
 			{// 死亡フラグが立っている
 				CObject* pObjectPrev = pObject->m_pPrev;		// 前のオブジェクト
 				CObject* pObjectNext = pObject->m_pNext;		// 次のオブジェクト
-				int nPriority = pObject->m_nPriority;		// 優先順位を保存
+				int nPriority = pObject->m_nPriority;			// 優先順位を保存
 
 				if (m_apTop[nPriority] != pObject && m_apCur[nPriority] != pObject)
 				{// 先頭でも最後尾でもない
@@ -362,8 +364,11 @@ void CObject::DrawAll(void)
 		{
 			CObject* pObjectNext = pObject->m_pNext;			// 次のオブジェクトを保存
 
-			// 描画処理
-			pObject->Draw();
+			if (pObject->m_bUpdate == true)
+			{// 更新するものだけ
+				// 描画処理
+				pObject->Draw();
+			}
 
 			pObject = pObjectNext;			// 次のオブジェクトを代入
 		}
@@ -401,8 +406,11 @@ void CObject::DrawWOUI(void)
 		{
 			CObject* pObjectNext = pObject->m_pNext;			// 次のオブジェクトを保存
 
-			// 描画処理
-			pObject->Draw();
+			if (pObject->m_bUpdate == true)
+			{// 更新するものだけ
+				// 描画処理
+				pObject->Draw();
+			}
 
 			pObject = pObjectNext;			// 次のオブジェクトを代入
 		}
@@ -438,8 +446,11 @@ void CObject::DrawUI(void)
 	{
 		CObject* pObjectNext = pObject->m_pNext;			// 次のオブジェクトを保存
 
-		// 描画処理
-		pObject->Draw();
+		if (pObject->m_bUpdate == true)
+		{// 更新するものだけ
+			// 描画処理
+			pObject->Draw();
+		}
 
 		pObject = pObjectNext;			// 次のオブジェクトを代入
 	}

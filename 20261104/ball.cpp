@@ -29,6 +29,7 @@
 #include "map_object.h"
 #include "leaf.h"
 #include "map.h"
+#include "fog.h"
 
 //************************************************************************
 // マクロ定義
@@ -203,6 +204,7 @@ HRESULT CBall::Init(const D3DXVECTOR3 pos, const float fRadius,
 
 		if (m_pShadowSt != nullptr)
 		{// NULLチェック
+			m_pShadowSt->Load("data\\MODEL\\shadowSt.x");
 			m_pShadowSt->SetScale(scale);
 		}
 	}
@@ -215,6 +217,11 @@ HRESULT CBall::Init(const D3DXVECTOR3 pos, const float fRadius,
 //========================================================================
 void CBall::Uninit(void)
 {
+	if (m_pShadowSt != nullptr)
+	{// NULLチェック
+		m_pShadowSt->Unload();
+	}
+
 	// 終了処理
 	CObjectX::Uninit();
 }
@@ -345,21 +352,23 @@ void CBall::Update(void)
 	SetPosition(pos);
 	SetRotation(rot);
 
+	// 更新の可否を設定
+	if (CManager::GetCamera()->IsInside(pos, m_fRadius) == false ||
+		CManager::GetCamera()->GetDistance(pos) > CManager::GetFog()->GetEnd())
+	{// カメラに映っていない/距離が遠い
+		SetUpdate(false);
+	}
+	else
+	{// どちらでもない
+		SetUpdate(true);
+	}
+
 	// 影の位置を設定
 	if (m_pShadowSt != nullptr)
 	{// NULLチェック
-		D3DXVECTOR3 scale = m_pShadowSt->GetScale();
-		scale.x = m_fRadius / DEFAULT_SIZE;
-		scale.y = (m_fRadius / DEFAULT_SIZE) + (float)((int)pos.y % 10);
-		scale.z = m_fRadius / DEFAULT_SIZE;
-
 		m_pShadowSt->SetPosition(pos);
-		m_pShadowSt->SetScale(scale);
 		m_pShadowSt->SetColor(COLOR_WHITE_ALPHA);
 	}
-
-	// 軌跡を計算
-	D3DXMATRIX mtxWorld = MatrixCalc();
 
 	m_nCounter++;
 

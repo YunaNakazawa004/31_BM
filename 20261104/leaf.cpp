@@ -17,6 +17,7 @@
 #include "particle3D.h"
 #include "camera.h"
 #include "map.h"
+#include "fog.h"
 
 //************************************************************************
 // マクロ定義
@@ -262,12 +263,15 @@ void CLeaf::Update(void)
 	for (int nCntLeaf = 0; nCntLeaf < m_nNumUse; nCntLeaf++)
 	{
 		// カメラの中にいるかどうか
-		m_vbUpdate.at(nCntLeaf) = pCamera->IsInside(m_vPos.at(nCntLeaf), m_vfRadius.at(nCntLeaf));
+		if (pCamera->IsInside(m_vPos.at(nCntLeaf), m_vfRadius.at(nCntLeaf)) == false ||
+			pCamera->GetDistance(m_vPos.at(nCntLeaf)) > CManager::GetFog()->GetEnd())
+		{// 更新するかどうか
+			m_vbUpdate.at(nCntLeaf) = false;
 
-		if (m_vbUpdate.at(nCntLeaf) == false)
-		{// 更新しない
 			continue;
 		}
+
+		m_vbUpdate.at(nCntLeaf) = true;
 
 		// ゆらゆら
 		m_vfShake.at(nCntLeaf) += SHAKE_SPEED;
@@ -288,12 +292,18 @@ void CLeaf::Draw(void)
 	D3DXMATRIX mtxRot, mtxTrans;	// 計算用マトリックス
 	D3DXMATRIX mtx;					// 単位行
 	VERTEX_3D* pVtx;				// 頂点情報の設定
+	int nNumUse = 0;				// 描画する数
 
 	// 頂点バッファをロックし、頂点情報へのポインタを取得
 	m_pVtxBuff->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntLeaf = 0; nCntLeaf < m_nNumUse; nCntLeaf++)
 	{
+		if (m_vbUpdate.at(nCntLeaf) == false)
+		{// 更新しない
+			continue;
+		}
+
 		// ワールドマトリックスの初期化
 		D3DXMatrixIdentity(&m_vMtxWorld.at(nCntLeaf));
 
@@ -328,6 +338,8 @@ void CLeaf::Draw(void)
 
 		// ポインタを進める
 		pVtx += 4;
+
+		nNumUse++;
 	}
 
 	// 頂点バッファをアンロック
@@ -358,8 +370,8 @@ void CLeaf::Draw(void)
 
 	// エフェクトの描画
 	pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST,		// STRIPではなくLISTで指定
-		0, 0, m_nNumUse * 4,								// 頂点数
-		0, m_nNumUse * 2);									// 一枚のビルボードに三角形を2つ
+		0, 0, nNumUse * 4,								// 頂点数
+		0, nNumUse * 2);									// 一枚のビルボードに三角形を2つ
 
 	// アルファテストを無効にする
 	pDevice->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);

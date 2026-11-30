@@ -49,6 +49,7 @@ public:
 	D3DXCOLOR GetColor(void) { return *m_col; }
 	D3DXVECTOR3 GetVtxMax(void) { return m_VtxMax; }
 	D3DXVECTOR3 GetVtxMin(void) { return m_VtxMin; }
+	float GetRadius(void);
 	D3DXMATRIX GetMatrix(void) { return m_mtxWorld; }
 	void SetDisp(const bool bDisp) { m_bDisp = bDisp; }
 	void SwapDisp(void) { m_bDisp = m_bDisp ? false : true; }

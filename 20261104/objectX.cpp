@@ -610,6 +610,46 @@ void CObjectX::SetColor(const D3DXCOLOR col)
 }
 
 //========================================================================
+// ”¼Œa‚ðŽæ“¾
+//========================================================================
+float CObjectX::GetRadius(void)
+{
+	float fRadius = 0.0f;
+
+	if (fRadius < fabsf(m_VtxMax.x))
+	{// ‚æ‚è‘å‚«‚¢ê‡
+		fRadius = fabsf(m_VtxMax.x);
+	}
+
+	if (fRadius < fabsf(m_VtxMax.y))
+	{// ‚æ‚è‘å‚«‚¢ê‡
+		fRadius = fabsf(m_VtxMax.y);
+	}
+
+	if (fRadius < fabsf(m_VtxMax.z))
+	{// ‚æ‚è‘å‚«‚¢ê‡
+		fRadius = fabsf(m_VtxMax.z);
+	}
+
+	if (fRadius < fabsf(m_VtxMin.x))
+	{// ‚æ‚è‘å‚«‚¢ê‡
+		fRadius = fabsf(m_VtxMin.x);
+	}
+
+	if (fRadius < fabsf(m_VtxMin.y))
+	{// ‚æ‚è‘å‚«‚¢ê‡
+		fRadius = fabsf(m_VtxMin.y);
+	}
+
+	if (fRadius < fabsf(m_VtxMin.z))
+	{// ‚æ‚è‘å‚«‚¢ê‡
+		fRadius = fabsf(m_VtxMin.z);
+	}
+
+	return fRadius;
+}
+
+//========================================================================
 // “–‚½‚è”»’è
 //========================================================================
 bool CObjectX::Collision(D3DXVECTOR3* pPos, D3DXVECTOR3* pPosOld, D3DXVECTOR3* pMove,

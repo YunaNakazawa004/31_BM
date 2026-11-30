@@ -19,7 +19,6 @@
 #include "sand.h"
 #include "bird.h"
 #include "meshorbit.h"
-#include "grass.h"
 #include "leaf.h"
 #include "map.h"
 #include "water.h"
@@ -117,6 +116,7 @@ CWind* CWind::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 vec, const float f
 CWind::CWind(const int nPriority) :CObjectX(nPriority)
 {
 	// 風クラスの値をクリア
+	m_posOld = DEFAULT_VECTOR3;
 	m_move = DEFAULT_VECTOR3;
 	m_vec = DEFAULT_VECTOR3;
 	m_rotDest = DEFAULT_VECTOR3;
@@ -146,6 +146,7 @@ HRESULT CWind::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 vec, const float fS
 	CObjectX::Init(pos, DEFAULT_VECTOR3);
 
 	// 風の初期化
+	m_posOld = pos;
 	m_move = DEFAULT_VECTOR3;
 	m_vec = vec;
 	m_rotDest = DEFAULT_VECTOR3;
@@ -196,6 +197,8 @@ void CWind::Update(void)
 	D3DXVECTOR3 pos = GetPosition();
 	D3DXVECTOR3 rot = GetRotation();
 	D3DXVECTOR3 CameraRot = CManager::GetCamera()->GetRotation();
+
+	m_posOld = pos;
 
 	// 移動
 	pos += m_move;

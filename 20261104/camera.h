@@ -59,6 +59,7 @@ public:
 	D3DXVECTOR3 GetRotation(void) { return m_rot; }
 	D3DXVECTOR3 GetVecU(void) { return m_vecU; }
 	float GetAngle(void) { return m_fAngle; }
+	float GetDistance(const D3DXVECTOR3 pos);
 
 	void CorrectAngle(float* pAngle, float fAngle);
 

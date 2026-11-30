@@ -113,7 +113,8 @@ public:
 	static int GetNumAll(void) { return m_nNumAll; }
 	void SetType(const TYPE type) { m_type = type; }
 	TYPE GetType(void) { return m_type; }
-
+	void SetUpdate(const bool bUpdate) { m_bUpdate = bUpdate; }
+	bool GetUpdate(void) { return m_bUpdate; }
 	static void CorrectAngle(float* pAngle, float fAngle);
 
 #ifdef LIST
@@ -135,6 +136,7 @@ private:
 	CObject* m_pPrev;				// 前のオブジェクトへのポインタ
 	CObject* m_pNext;				// 次のオブジェクトへのポインタ
 	bool m_bDeath;					// 死亡フラグ
+	bool m_bUpdate;					// 更新するかどうか
 
 #else
 	static CObject* m_apObject[PRIORITY_MAX][MAX_OBJECT];	// オブジェクトのインスタンス

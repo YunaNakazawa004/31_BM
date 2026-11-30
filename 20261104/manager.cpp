@@ -36,7 +36,6 @@
 #include "protocol_ranking.h"
 #include "shadowSt.h"
 #include "map_object.h"
-#include "grass.h"
 #include "leaf.h"
 #include "map.h"
 #include "water.h"
@@ -299,9 +298,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	CEffect3D::Load();
 	CEffectBatching::Load();
 	CNumber::Load();
-	CGrass::Load();
 	CWater::Load();
-	CShadowSt::Load("data\\MODEL\\shadowSt.x");
 	CLeaf::Load("data\\TEXTURE\\grass001mono.png");
 	CMap::Load("data\\TEXTURE\\sand.jpg", "data\\TEXTURE\\sand.jpg");
 
@@ -411,14 +408,12 @@ void CManager::Uninit(void)
 	CWater::Unload();
 	CMap::Unload();
 	CLeaf::Unload();
-	CShadowSt::Unload();
 	CEffectX::Unload();
 	CWind::Unload();
 	CBall::Unload();
 
 	// オブジェクトのテクスチャを破棄
 	CWallMM::Unload();
-	CGrass::Unload();
 	CNumber::Unload();
 	CEffectBatching::Unload();
 	CEffect3D::Unload();

@@ -30,6 +30,7 @@ public:
 	void SetColor(const D3DXCOLOR col);
 	D3DXCOLOR GetColor(void) { return m_col; }
 	void SetRadius(const float fStart, const float fEnd);
+	float GetEnd(void) { return m_fEnd; }
 	void Set(void);
 
 private:

@@ -915,6 +915,17 @@ void CCamera::SetVecU(const D3DXVECTOR3 vecU)
 }
 
 //=============================================================================
+// ƒJƒƒ‰‚Æ‚Ì‹——£‚ğæ“¾
+//=============================================================================
+float CCamera::GetDistance(const D3DXVECTOR3 pos)
+{
+	D3DXVECTOR3 dist = m_posV - pos;
+	float fDist = D3DXVec3Length(&dist);
+
+	return fDist;
+}
+
+//=============================================================================
 // Šp“x‚ğC³
 //=============================================================================
 void CCamera::CorrectAngle(float* pAngle, float fAngle)

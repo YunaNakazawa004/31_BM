@@ -438,6 +438,15 @@ void CBird::SetColor(const D3DXCOLOR col)
 //========================================================================
 void CBird::UpdateShadow(void)
 {
+	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
+	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
+	D3DLIGHT9 light;				// ライト情報
+	D3DXVECTOR3 vecLight;			// ライトのベクトル
+
+	// ライトの位置を設定
+	pDevice->GetLight(0, &light);
+	vecLight = D3DXVECTOR3(light.Direction.x, light.Direction.y, light.Direction.z);
+
 	VERTEX_3D* pVtx;					// 頂点情報へのポインタ
 
 	// 頂点バッファをロックし、頂点情報へのポインタを取得
@@ -460,7 +469,9 @@ void CBird::UpdateShadow(void)
 
 				if (nCntShadowVtx / m_vpShadow.at(nCntShadow)->nNumShadowVtx == 1)
 				{// 下側の頂点の設定
-					pos.y = -200.0f;
+					pos.x += vecLight.x * 1000.0f;
+					pos.y = vecLight.y * 1000.0f;
+					pos.z += vecLight.z * 1000.0f;
 				}
 
 				m_vpShadow.at(nCntShadow)->pShadow->SetVtxPos(nCntShadowVtx, pos);
@@ -1303,7 +1314,7 @@ HRESULT CBird::SetBone(const char* pFilename)
 
 								if (m_vpShadow.at(nCntShadow)->pShadow != nullptr)
 								{// NULLチェック
-									m_vpShadow.at(nCntShadow)->pShadow->CreateCylinder(pos, 
+									m_vpShadow.at(nCntShadow)->pShadow->CreateCylinder(pos,
 										D3DXVECTOR2((float)m_vpShadow.at(nCntShadow)->nNumShadowVtx - 1.0f, 1.0f));
 								}
 							}

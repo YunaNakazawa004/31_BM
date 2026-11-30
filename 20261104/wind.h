@@ -46,6 +46,7 @@ public:
 
 private:
 	static int m_nIdxModel;		// モデルのインデックス
+	D3DXVECTOR3 m_posOld;		// 前回の位置
 	D3DXVECTOR3 m_move;			// 移動量
 	D3DXVECTOR3 m_rotDest;		// 目的の向き
 	D3DXVECTOR3 m_vec;			// 風の吹く向き

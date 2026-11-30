@@ -20,7 +20,7 @@
 class CWater : public CMeshFieldM
 {
 public:
-	CWater(const int nPriority = PRIORITY_3);
+	CWater(const int nPriority = PRIORITY_4);
 	~CWater();
 
 	static HRESULT Load(void);

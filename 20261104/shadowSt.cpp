@@ -17,6 +17,8 @@
 
 #include "light.h"
 #include "effect_batching.h"
+#include "camera.h"
+#include "fog.h"
 
 //************************************************************************
 // マクロ定義
@@ -25,7 +27,6 @@
 //************************************************************************
 // 静的メンバ変数宣言
 //************************************************************************
-int CShadowSt::m_nIdxModel = {};			// モデルのインデックス
 LPDIRECT3DVERTEXBUFFER9 CShadowSt::m_pShadowVtxBuff = nullptr;		// 影の頂点バッファ
 
 //========================================================================
@@ -46,6 +47,9 @@ HRESULT CShadowSt::Load(const char* pFilename)
 		return E_FAIL;
 	}
 
+	// モデルファイルを設定
+	BindModel(m_nIdxModel);
+
 	return S_OK;
 }
 
@@ -61,7 +65,7 @@ void CShadowSt::Unload(void)
 //========================================================================
 // ステンシルシャドウクラスの生成処理
 //========================================================================
-CShadowSt* CShadowSt::Create(const D3DXVECTOR3 pos, const int type)
+CShadowSt* CShadowSt::Create(const D3DXVECTOR3 pos, const int type, const char* pFilename)
 {
 #ifndef LIST
 	if (CObject::GetNumAll() >= MAX_OBJECT)
@@ -82,8 +86,7 @@ CShadowSt* CShadowSt::Create(const D3DXVECTOR3 pos, const int type)
 
 	if (pShadowSt != nullptr)
 	{// NULLチェック
-		// モデルファイル設定
-		pShadowSt->BindModel(m_nIdxModel);
+		pShadowSt->Load(pFilename);
 
 		// 初期化処理
 		if (FAILED(pShadowSt->Init(pos, type)))
@@ -118,6 +121,8 @@ CShadowSt::CShadowSt(const int nPriority) :CObjectX(nPriority)
 	m_nNumVtx = 0;
 	m_nNumIdx = 0;
 	m_type = 0;
+	m_bShadow = false;
+	m_bDisp = true;
 }
 
 //========================================================================
@@ -228,6 +233,19 @@ void CShadowSt::Update(void)
 	D3DLIGHT9 light;				// ライト情報
 	D3DXVECTOR3 vecLight;			// ライトのベクトル
 
+	// 更新の可否を設定
+	if (CManager::GetCamera()->IsInside(GetPosition(), GetRadius()) == false ||
+		CManager::GetCamera()->GetDistance(GetPosition()) > CManager::GetFog()->GetEnd())
+	{// カメラに映っていない/距離が遠い
+		SetUpdate(false);
+
+		return;
+	}
+	else
+	{// どちらでもない
+		SetUpdate(true);
+	}
+
 	// ライトの位置を設定
 	pDevice->GetLight(0, &light);
 	vecLight = D3DXVECTOR3(light.Direction.x, light.Direction.y, light.Direction.z);
@@ -252,6 +270,11 @@ void CShadowSt::Update(void)
 //========================================================================
 void CShadowSt::Draw(void)
 {
+	if (m_bDisp == false)
+	{// 描画しない場合
+		return;
+	}
+
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
 	D3DXMATRIX mtxWorld;		// 計算用マトリックス

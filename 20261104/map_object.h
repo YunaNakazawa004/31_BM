@@ -26,6 +26,20 @@ class CObjectX;
 class CMapObject
 {
 public:
+	// 配置できるオブジェクト
+	enum OBJECT
+	{
+		OBJECT_ROCK = 0,		// 岩
+		OBJECT_TREE,			// 木
+		OBJECT_FALLENTREE,		// 倒木
+		OBJECT_BRANCH,			// 枝
+		OBJECT_SANDHOLE,		// 砂の穴
+		OBJECT_LILY_S,			// 蓮の葉S
+		OBJECT_LILY_M,			// 蓮の葉M
+		OBJECT_LILY_L,			// 蓮の葉L
+		OBJECT_MAX
+	};
+
 	CMapObject();
 	virtual ~CMapObject();
 

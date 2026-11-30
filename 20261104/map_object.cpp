@@ -17,6 +17,15 @@
 #include "particle3D.h"
 #include "map.h"
 #include "water.h"
+#include "camera.h"
+#include "fog.h"
+
+#include "rock.h"
+#include "tree.h"
+#include "fallentree.h"
+#include "branch.h"
+#include "sandhole.h"
+#include "lily.h"
 
 #include <fstream>
 #include <iostream>
@@ -73,8 +82,45 @@ void CMapObject::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const int 
 	}
 
 	// 生成
-	m_vpObject.push_back(CObjectX::Create(pos, rot, CObject::TYPE_MAPOBJECT, m_vModelFileIdx.at(nIdxModel)));
-	m_vType.push_back(nIdxModel);
+	switch (nIdxModel)
+	{
+	case OBJECT_ROCK:
+		m_vpObject.push_back(CRock::Create(pos, rot, m_vModelFileIdx.at(nIdxModel)));
+		m_vType.push_back(nIdxModel);
+
+		break;
+
+	case OBJECT_TREE:
+		m_vpObject.push_back(CTree::Create(pos, rot, m_vModelFileIdx.at(nIdxModel)));
+		m_vType.push_back(nIdxModel);
+
+		break;
+
+	case OBJECT_FALLENTREE:
+		m_vpObject.push_back(CFallenTree::Create(pos, rot, m_vModelFileIdx.at(nIdxModel)));
+		m_vType.push_back(nIdxModel);
+
+		break;
+
+	case OBJECT_BRANCH:
+		m_vpObject.push_back(CBranch::Create(pos, rot, m_vModelFileIdx.at(nIdxModel)));
+		m_vType.push_back(nIdxModel);
+
+		break;
+
+	case OBJECT_SANDHOLE:
+		m_vpObject.push_back(CSandHole::Create(pos, rot, m_vModelFileIdx.at(nIdxModel)));
+		m_vType.push_back(nIdxModel);
+
+		break;
+
+	default:
+		m_vpObject.push_back(CLily::Create(pos, rot, m_vModelFileIdx.at(nIdxModel)));
+		m_vType.push_back(nIdxModel);
+
+		break;
+
+	}
 
 	if (m_vpObject.at(m_nNumObject) != NULL)
 	{// 生成できた
@@ -155,6 +201,20 @@ void CMapObject::Uninit(void)
 //========================================================================
 void CMapObject::Update(void)
 {
+	for (int nCntObj = 0; nCntObj < m_nNumObject; nCntObj++)
+	{
+		// 更新の可否を設定
+		if (CManager::GetCamera()->IsInside(m_vpObject.at(nCntObj)->GetPosition(), m_vpObject.at(nCntObj)->GetRadius()) == false ||
+			CManager::GetCamera()->GetDistance(m_vpObject.at(nCntObj)->GetPosition()) > CManager::GetFog()->GetEnd())
+		{// カメラに映っていない/距離が遠い
+			m_vpObject.at(nCntObj)->SetUpdate(false);
+
+			continue;
+		}
+
+		// 上記のどちらでもない
+		m_vpObject.at(nCntObj)->SetUpdate(true);
+	}
 }
 
 //========================================================================
