@@ -51,7 +51,7 @@ public:
 
 	void CreateCylinder(const D3DXVECTOR3 pos, const D3DXVECTOR2 block);
 	void SetVtxPos(const int nIdx, const D3DXVECTOR3 posVtx);
-	void SetShadowPos(void);
+	void SetRotOff(const D3DXVECTOR3 rotOff);
 	void DrawMesh(D3DXMATRIX mtxWorld);
 	int GetVtxNum(void) { return m_nNumVtx; }
 
@@ -60,7 +60,7 @@ private:
 	LPDIRECT3DVERTEXBUFFER9 m_pVtxBuff;			// 頂点バッファへのポインタ
 	LPDIRECT3DINDEXBUFFER9 m_pIdxBuff;			// インデックスバッファへのポインタ
 	int m_nIdxModel;			// モデルのインデックス
-	D3DXVECTOR3 m_posShadow;	// 影が落ちる位置（位置からのオフセット）
+	D3DXVECTOR3 m_rotOff;		// 向きのオフセット
 	D3DXVECTOR2 m_block;		// 分割数
 	float m_fHeight;			// 高さ
 	int m_nNumVtx;				// 頂点数

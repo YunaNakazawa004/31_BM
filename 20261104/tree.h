@@ -35,7 +35,9 @@ public:
 
 private:
 	static int m_nIdxModel;		// モデルのインデックス
-	CShadowSt* m_pShadowSt;		// ステンシルシャドウ
+	CShadowSt* m_pSSBase;		// 幹のステンシルシャドウ
+	CShadowSt* m_pSSLeaf1;		// 葉１のステンシルシャドウ
+	CShadowSt* m_pSSLeaf2;		// 葉１のステンシルシャドウ
 	int m_nCounter;				// 汎用カウンター
 };
 

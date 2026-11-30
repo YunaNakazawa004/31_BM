@@ -141,6 +141,9 @@ void CBallManager::Update(void)
 		float rotSum = rotLeft + rotRight;
 		vecU.x = rotSum * 0.05f;
 
+		pDebug->Print("rotLeft %f\n", rotLeft);
+		pDebug->Print("rotRight %f\n", rotRight);
+
 		// ƒJƒƒ‰Ý’è
 		pCamera->SetVecU(vecU);
 		pCamera->SetViewAngle(45.0f + ((FIRST_DIST - fDist) * -0.01f));

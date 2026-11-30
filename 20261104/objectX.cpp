@@ -650,6 +650,40 @@ float CObjectX::GetRadius(void)
 }
 
 //========================================================================
+// 頂点座標を取得
+//========================================================================
+HRESULT CObjectX::GetVtxPos(std::vector<D3DXVECTOR3>* vpVtxPos)
+{
+	// ローカル変数
+	CXModel* pXModel = CManager::GetXModel();				// モデルへのポインタ
+	int nNumVtx = pXModel->GetMesh(m_nIdxModel)->GetNumVertices();			// 頂点数
+	int nStride = pXModel->GetMesh(m_nIdxModel)->GetNumBytesPerVertex();	// 頂点ごとのバイト数
+
+	// クリア
+	vpVtxPos->clear();
+
+	// 頂点バッファをロック
+	BYTE* pVtx = nullptr;
+
+	if (FAILED(pXModel->GetMesh(m_nIdxModel)->LockVertexBuffer(D3DLOCK_READONLY, (void**)&pVtx)))
+	{// 失敗した場合
+		return E_FAIL;
+	}
+
+	for (int nCntVtx = 0; nCntVtx < nNumVtx; nCntVtx++)
+	{
+		// 通常の場合、頂点データの先頭12バイトが座標を表す
+		D3DXVECTOR3* pPos = (D3DXVECTOR3*)(pVtx + nCntVtx * nStride);
+		vpVtxPos->push_back(*pPos);
+	}
+
+	// 頂点バッファをアンロック
+	pXModel->GetMesh(m_nIdxModel)->UnlockVertexBuffer();
+
+	return S_OK;
+}
+
+//========================================================================
 // 当たり判定
 //========================================================================
 bool CObjectX::Collision(D3DXVECTOR3* pPos, D3DXVECTOR3* pPosOld, D3DXVECTOR3* pMove,

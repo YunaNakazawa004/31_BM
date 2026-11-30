@@ -10,6 +10,8 @@
 #include "main.h"
 #include "object.h"
 
+#include <vector>
+
 //************************************************************************
 // É}ÉNÉçíËã`
 //************************************************************************
@@ -53,6 +55,8 @@ public:
 	D3DXMATRIX GetMatrix(void) { return m_mtxWorld; }
 	void SetDisp(const bool bDisp) { m_bDisp = bDisp; }
 	void SwapDisp(void) { m_bDisp = m_bDisp ? false : true; }
+
+	HRESULT GetVtxPos(std::vector<D3DXVECTOR3>* vpVtxPos);
 
 	bool Collision(D3DXVECTOR3* pPos, D3DXVECTOR3* pPosOld, D3DXVECTOR3* pMove,
 		const float fRadius, const float fHeight, bool* pHead);

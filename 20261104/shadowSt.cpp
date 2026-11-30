@@ -116,6 +116,7 @@ CShadowSt::CShadowSt(const int nPriority) :CObjectX(nPriority)
 	m_pShadowVtxBuff = nullptr;
 	m_pVtxBuff = nullptr;
 	m_pIdxBuff = nullptr;
+	m_rotOff = DEFAULT_VECTOR3;
 	m_block = DEFAULT_VECTOR2;
 	m_fHeight = 0.0f;
 	m_nNumVtx = 0;
@@ -229,9 +230,15 @@ void CShadowSt::Update(void)
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
 	CInputKeyboard* pInputKeyboard = CManager::GetInputKeyboard();		// キーボード入力の取得
-	D3DXVECTOR3 rot = GetRotation();						// 位置を取得
+	CDebugProc* pDebug = CManager::GetDebugProc();
+	D3DXVECTOR3 rot = GetRotation() - m_rotOff;				// 位置を取得
 	D3DLIGHT9 light;				// ライト情報
 	D3DXVECTOR3 vecLight;			// ライトのベクトル
+
+	if (pInputKeyboard->GetTrigger(DIK_O))
+	{// 表示切替
+		m_bShadow = (m_bShadow) ? false : true;
+	}
 
 	// 更新の可否を設定
 	if (CManager::GetCamera()->IsInside(GetPosition(), GetRadius()) == false ||
@@ -253,15 +260,9 @@ void CShadowSt::Update(void)
 	if (m_type == TYPE_CYLINDERX)
 	{// Xファイルのとき
 		// 向きを設定
-		rot.x = sinf(vecLight.y * D3DX_PI);
+		rot.x = acosf(vecLight.y) + D3DX_PI;		// 逆余弦
 		rot.y = atan2f(vecLight.x, vecLight.z);
-		rot.z = 0.0f;
-		SetRotation(rot);
-	}
-
-	if (pInputKeyboard->GetTrigger(DIK_O))
-	{// 表示切替
-		m_bShadow = (m_bShadow) ? false : true;
+		SetRotation(rot + m_rotOff);
 	}
 }
 
@@ -635,6 +636,21 @@ void CShadowSt::SetVtxPos(const int nIdx, const D3DXVECTOR3 posVtx)
 
 	// 頂点バッファをアンロックする
 	m_pVtxBuff->Unlock();
+}
+
+//========================================================================
+// 向きのオフセット
+//========================================================================
+void CShadowSt::SetRotOff(const D3DXVECTOR3 rotOff)
+{
+	m_rotOff = rotOff;
+
+	// 向きを調整
+	CorrectAngle(&m_rotOff.x, m_rotOff.x);
+
+	CorrectAngle(&m_rotOff.y, m_rotOff.y);
+
+	CorrectAngle(&m_rotOff.z, m_rotOff.z);
 }
 
 //========================================================================

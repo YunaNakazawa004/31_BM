@@ -111,7 +111,9 @@ CTree* CTree::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const int nId
 CTree::CTree(const int nPriority) :CObjectX(nPriority)
 {
 	// 木クラスの値をクリア
-	m_pShadowSt = nullptr;
+	m_pSSBase = nullptr;
+	m_pSSLeaf1 = nullptr;
+	m_pSSLeaf2 = nullptr;
 	m_nCounter = 0;
 }
 
@@ -134,14 +136,48 @@ HRESULT CTree::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	m_nCounter = 0;
 
 	// ステンシルシャドウを生成
-	if (m_pShadowSt == nullptr)
+	if (m_pSSBase == nullptr)
 	{// NULLチェック
-		m_pShadowSt = CShadowSt::Create(pos);
+		m_pSSBase = CShadowSt::Create(pos);
 
-		if (m_pShadowSt != nullptr)
+		if (m_pSSBase != nullptr)
 		{// NULLチェック
-			m_pShadowSt->Load("data\\MODEL\\shadowSt.x");
-			m_pShadowSt->SetScale(D3DXVECTOR3(GetRadius() / DEFAULT_SIZE, GetRadius() / DEFAULT_SIZE, GetRadius() / DEFAULT_SIZE));
+			m_pSSBase->Load("data\\MODEL\\shadowSt.x");
+			m_pSSBase->SetScale(D3DXVECTOR3(3.0f, 10.0f, 15.0f));			// Z方向のスケールを変えて、長さを調整
+		}
+	}
+	
+	// ステンシルシャドウを生成
+	if (m_pSSLeaf1 == nullptr)
+	{// NULLチェック
+		D3DXVECTOR3 posSS = DEFAULT_VECTOR3;
+		posSS.x = pos.x + sinf(rot.y) * 80.0f;
+		posSS.y = pos.y + 260.0f;
+		posSS.z = pos.z + cosf(rot.y) * 100.0f;
+
+		m_pSSLeaf1 = CShadowSt::Create(posSS);
+
+		if (m_pSSLeaf1 != nullptr)
+		{// NULLチェック
+			m_pSSLeaf1->Load("data\\MODEL\\shadowSt.x");
+			m_pSSLeaf1->SetScale(D3DXVECTOR3(15.0f, 15.0f, 15.0f));
+		}
+	}
+	
+	// ステンシルシャドウを生成
+	if (m_pSSLeaf2 == nullptr)
+	{// NULLチェック
+		D3DXVECTOR3 posSS = DEFAULT_VECTOR3;
+		posSS.x = pos.x + sinf(rot.y) * -120.0f;
+		posSS.y = pos.y + 190.0f;
+		posSS.z = pos.z + cosf(rot.y) * -50.0f;
+
+		m_pSSLeaf2 = CShadowSt::Create(posSS);
+
+		if (m_pSSLeaf2 != nullptr)
+		{// NULLチェック
+			m_pSSLeaf2->Load("data\\MODEL\\shadowSt.x");
+			m_pSSLeaf2->SetScale(D3DXVECTOR3(7.0f, 7.0f, 7.0f));
 		}
 	}
 

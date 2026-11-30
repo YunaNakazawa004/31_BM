@@ -11,6 +11,8 @@
 #include "object.h"
 #include "objectX.h"
 
+#include <vector>
+
 //************************************************************************
 // 前方宣言
 //************************************************************************
@@ -33,8 +35,13 @@ public:
 	void Update(void);
 	void Draw(void);
 
+	void UpdateShadow(void);
+
 private:
 	static int m_nIdxModel;		// モデルのインデックス
+	std::vector<D3DXVECTOR3> m_vVtxPos;		// 頂点座標
+	std::vector<int> m_vnVtx;				// 影に使う頂点
+	int m_nNumVtx;				// 影に使う頂点の数
 	CShadowSt* m_pShadowSt;		// ステンシルシャドウ
 	int m_nCounter;				// 汎用カウンター
 };

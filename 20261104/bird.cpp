@@ -204,7 +204,7 @@ void CBird::Uninit(void)
 		m_pMotion = nullptr;
 	}
 
-	// ボーンの破棄
+	// 影の破棄
 	for (int nCntShadow = 0; nCntShadow < m_nNumShadow; nCntShadow++)
 	{
 		if (m_vpShadow.at(nCntShadow) != nullptr)
@@ -442,10 +442,25 @@ void CBird::UpdateShadow(void)
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
 	D3DLIGHT9 light;				// ライト情報
 	D3DXVECTOR3 vecLight;			// ライトのベクトル
+	D3DXVECTOR3 rotShadow;			// 影の向き
 
 	// ライトの位置を設定
 	pDevice->GetLight(0, &light);
-	vecLight = D3DXVECTOR3(light.Direction.x, light.Direction.y, light.Direction.z);
+	vecLight.x = light.Direction.x;
+	vecLight.y = light.Direction.y;
+	vecLight.z = light.Direction.z;
+	D3DXVec3Normalize(&vecLight, &vecLight);
+
+	// 自分の向きを合成
+	rotShadow.x = acosf(vecLight.y) + D3DX_PI;		// 逆余弦
+	rotShadow.y = atan2f(vecLight.x, vecLight.z) - m_rot.y;
+	rotShadow.z = 0.0f;
+
+	// ライトの向きを補正
+	vecLight.x = sinf(rotShadow.y) * sinf((D3DX_PI * 0.5f) - rotShadow.x);
+	vecLight.y = cosf((D3DX_PI * 0.5f) - rotShadow.x);
+	vecLight.z = cosf(rotShadow.y) * sinf((D3DX_PI * 0.5f) - rotShadow.x);
+	D3DXVec3Normalize(&vecLight, &vecLight);		// ベクトルを正規化する
 
 	VERTEX_3D* pVtx;					// 頂点情報へのポインタ
 
@@ -470,7 +485,7 @@ void CBird::UpdateShadow(void)
 				if (nCntShadowVtx / m_vpShadow.at(nCntShadow)->nNumShadowVtx == 1)
 				{// 下側の頂点の設定
 					pos.x += vecLight.x * 1000.0f;
-					pos.y = vecLight.y * 1000.0f;
+					pos.y += vecLight.y * 1000.0f;
 					pos.z += vecLight.z * 1000.0f;
 				}
 

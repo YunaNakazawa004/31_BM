@@ -110,6 +110,9 @@ CFallenTree* CFallenTree::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, c
 CFallenTree::CFallenTree(const int nPriority) :CObjectX(nPriority)
 {
 	// 倒木クラスの値をクリア
+	m_vVtxPos.clear();
+	m_vnVtx.clear();
+	m_nNumVtx = 0;
 	m_pShadowSt = nullptr;
 	m_nCounter = 0;
 }
@@ -132,14 +135,41 @@ HRESULT CFallenTree::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	// 倒木の初期化
 	m_nCounter = 0;
 
+	// 頂点座標を取得
+	GetVtxPos(&m_vVtxPos);
+
+	// 影に使う頂点を設定
+	m_vnVtx.push_back(20);
+	m_vnVtx.push_back(21);
+	m_vnVtx.push_back(46);
+	m_vnVtx.push_back(64);
+	m_vnVtx.push_back(82);
+	m_vnVtx.push_back(100);
+	m_vnVtx.push_back(102);
+	m_vnVtx.push_back(104);
+	m_vnVtx.push_back(106);
+	m_vnVtx.push_back(111);
+	m_vnVtx.push_back(72);
+	m_vnVtx.push_back(54);
+	m_vnVtx.push_back(36);
+	m_vnVtx.push_back(2);
+	m_vnVtx.push_back(1);
+	m_vnVtx.push_back(0);
+	m_vnVtx.push_back(28);
+	m_vnVtx.push_back(24);
+	m_vnVtx.push_back(20);
+
+	m_nNumVtx = 19;
+
 	// ステンシルシャドウを生成
 	if (m_pShadowSt == nullptr)
 	{// NULLチェック
-		m_pShadowSt = CShadowSt::Create(pos);
+		// 影を生成
+		m_pShadowSt = CShadowSt::Create(DEFAULT_VECTOR3, 1);
 
 		if (m_pShadowSt != nullptr)
 		{// NULLチェック
-			m_pShadowSt->Load("data\\MODEL\\shadowSt.x");
+			m_pShadowSt->CreateCylinder(pos, D3DXVECTOR2((float)m_nNumVtx - 1.0f, 1.0f));
 		}
 	}
 
@@ -160,6 +190,10 @@ void CFallenTree::Uninit(void)
 //========================================================================
 void CFallenTree::Update(void)
 {
+	m_pShadowSt->SetRotation(GetRotation());
+
+	// 影の更新
+	UpdateShadow();
 }
 
 //========================================================================
@@ -169,4 +203,59 @@ void CFallenTree::Draw(void)
 {
 	// 描画処理
 	CObjectX::Draw();
+}
+
+//========================================================================
+// 影の更新
+//========================================================================
+void CFallenTree::UpdateShadow(void)
+{
+	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
+	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
+	CXModel* pXModel = CManager::GetXModel();				// モデルへのポインタ
+	D3DLIGHT9 light;				// ライト情報
+	D3DXVECTOR3 vecLight;			// ライトのベクトル
+	D3DXVECTOR3 rotShadow;			// 影の向き
+
+	// ライトの位置を設定
+	pDevice->GetLight(0, &light);
+	vecLight.x = light.Direction.x;
+	vecLight.y = light.Direction.y;
+	vecLight.z = light.Direction.z;
+	D3DXVec3Normalize(&vecLight, &vecLight);
+
+	// 自分の向きを合成
+	rotShadow.x = acosf(vecLight.y) + D3DX_PI;		// 逆余弦
+	rotShadow.y = atan2f(vecLight.x, vecLight.z) - GetRotation().y;
+	rotShadow.z = 0.0f;
+
+	// ライトの向きを補正
+	vecLight.x = sinf(rotShadow.y) * sinf((D3DX_PI * 0.5f) - rotShadow.x);
+	vecLight.y = cosf((D3DX_PI * 0.5f) - rotShadow.x);
+	vecLight.z = cosf(rotShadow.y) * sinf((D3DX_PI * 0.5f) - rotShadow.x);
+	D3DXVec3Normalize(&vecLight, &vecLight);		// ベクトルを正規化する
+
+	for (int nCntShadowVtx = 0; nCntShadowVtx < m_pShadowSt->GetVtxNum(); nCntShadowVtx++)
+	{
+		int nIdx = m_vnVtx.at(nCntShadowVtx % m_nNumVtx);
+
+		if (nIdx < 0 || nIdx >= (int)pXModel->GetMesh(m_nIdxModel)->GetNumVertices())
+		{// 範囲外の数値
+			continue;
+		}
+
+		if (m_pShadowSt != nullptr)
+		{// NULLチェック
+			D3DXVECTOR3 pos = m_vVtxPos.at(nIdx);
+
+			if (nCntShadowVtx / m_nNumVtx == 1)
+			{// 下側の頂点の設定
+				pos.x += vecLight.x * 1000.0f;
+				pos.y = vecLight.y * 1000.0f;
+				pos.z += vecLight.z * 1000.0f;
+			}
+
+			m_pShadowSt->SetVtxPos(nCntShadowVtx, pos);
+		}
+	}
 }
