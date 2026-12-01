@@ -291,6 +291,12 @@ void CBall::Update(void)
 	// 地面の高さを取得
 	fHeight = CManager::GetMap()->GetHeight(pos, polygonIdx);
 
+	// 最も近い頂点を取得
+	int nNearVtx = CManager::GetMap()->GetNearestVtx(pos, m_fRadius * 3.0f);
+
+	// 透明度を変える
+	CManager::GetMap()->SetColor(nNearVtx, D3DXCOLOR(1.0f, 1.0f, 1.0f, 0.0f));
+
 	if (pos.y - m_fRadius < fHeight)
 	{// 地面との当たり判定
 		pos.y = m_fRadius + fHeight;
@@ -317,8 +323,7 @@ void CBall::Update(void)
 	}
 
 #ifndef _DEBUG
-	// 葉との当たり判定
-	CManager::GetLeaf()->CollisionAll(pos, m_fRadius, false);
+	// 草との当たり判定
 #endif
 
 	// 移動制限

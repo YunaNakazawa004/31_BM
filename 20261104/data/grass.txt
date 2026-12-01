@@ -1,0 +1,172 @@
+#---------------------------------------
+# 草ファイル [ grass.txt ] 
+# Author : Nakazawa Yuna
+#---------------------------------------
+
+SET_SCRIPT
+
+#---------------------------------------
+# それぞれ草の情報		(モデルファイルは 0:S / 1:M / 2:L)
+#---------------------------------------
+GRASSSET
+	NUM_GRASS = 8
+
+	GRASS
+		MODELFILE = 2
+		POS = 13.0 0.0 15.0
+		ROT = 0.0 15.0 0.0
+	END_GRASS
+	
+	GRASS
+		MODELFILE = 1
+		POS = -3.0 0.0 8.0
+		ROT = 0.0 0.0 0.0
+	END_GRASS
+	
+	GRASS
+		MODELFILE = 1
+		POS = 13.0 0.0 0.0
+		ROT = 0.0 5.0 0.0
+	END_GRASS
+	
+	GRASS
+		MODELFILE = 1
+		POS = -8.0 0.0 0.0
+		ROT = 0.0 -20.0 0.0
+	END_GRASS
+	
+	GRASS
+		MODELFILE = 0
+		POS = 3.0 0.0 -15.0
+		ROT = 0.0 5.0 0.0
+	END_GRASS
+	
+	GRASS
+		MODELFILE = 0
+		POS = 12.0 0.0 -10.0
+		ROT = 0.0 -10.0 0.0
+	END_GRASS
+	
+	GRASS
+		MODELFILE = 0
+		POS = -8.0 0.0 -10.0
+		ROT = 0.0 15.0 0.0
+	END_GRASS
+	
+	GRASS
+		MODELFILE = 0
+		POS = -8.0 0.0 40.0
+		ROT = 0.0 -5.0 0.0
+	END_GRASS
+END_GRASSSET
+
+#---------------------------------------
+# 初期色の設定
+#---------------------------------------
+COLORSET
+	NUM_COLOR = 20
+	DEFAULT = 0.8958 0.8679 0.641 1.0
+	
+	COLOR
+		INDEX = 4
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 5
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 6
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 7
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 12
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 13
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 14
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 15
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 20
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 21
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 22
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 23
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 28
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 29
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 30
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 31
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 36
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 37
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 38
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+	COLOR
+		INDEX = 39
+		COL = 0.8958 0.8679 0.641 0.0
+	END_COLOR
+
+END_COLORSET
+
+END_SCRIPT		# 消さない

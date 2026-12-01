@@ -39,6 +39,8 @@
 #include "leaf.h"
 #include "map.h"
 #include "water.h"
+#include "grass.h"
+#include "grass_manager.h"
 
 #include "effect2D.h"
 #include "effect3D.h"
@@ -67,6 +69,7 @@ CLeaf* CManager::m_pLeaf = nullptr;						// 葉のインスタンス
 CMap* CManager::m_pMap = nullptr;						// マップのインスタンス
 CWater* CManager::m_pWater = nullptr;					// 水面のインスタンス
 CMapObject* CManager::m_pMapObject = nullptr;			// 配置オブジェクトのインスタンス
+CGrassManager* CManager::m_pGrassManager = nullptr;		// 草のインスタンス
 CTcpClient* CManager::m_pTcpClient = nullptr;			// TCP送受信のインスタンス
 int CManager::m_nCountFPS = 0;							// FPSカウンター
 bool CManager::m_bPause = false;						// ポーズするかしないか
@@ -100,6 +103,7 @@ CManager::CManager()
 	m_pMap = nullptr;
 	m_pWater = nullptr;
 	m_pMapObject = nullptr;
+	m_pGrassManager = nullptr;
 	m_pTcpClient = nullptr;
 	m_nCountFPS = 0;
 	m_bPause = false;
@@ -299,8 +303,9 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	CEffectBatching::Load();
 	CNumber::Load();
 	CWater::Load();
+	CGrass::Load();
 	CLeaf::Load("data\\TEXTURE\\grass001mono.png");
-	CMap::Load("data\\TEXTURE\\sand.jpg", "data\\TEXTURE\\sand.jpg");
+	CMap::Load("data\\TEXTURE\\grass.jpg", "data\\TEXTURE\\sand.jpg");
 
 	// バッチ描画エフェクトの生成
 	if (m_pEffectBatching == nullptr)
@@ -373,20 +378,17 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// 配置オブジェクトの読み込み
 	CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
 
-	// 葉の生成
-	if (m_pLeaf == nullptr)
+	// 草の生成
+	if (m_pGrassManager == nullptr)
 	{// NULLチェック
-		m_pLeaf = CLeaf::Create(50000);
+		m_pGrassManager = CGrassManager::Create(1000);
 
-		if (m_pLeaf == nullptr)
+		if (m_pGrassManager == nullptr)
 		{// NULLチェック
-			OutputDebugStringA("! ! ! 葉の生成に失敗しました ! ! !\n");
+			OutputDebugStringA("! ! ! 草の生成に失敗しました ! ! !\n");
 
 			return E_FAIL;
 		}
-
-		// 草の設定
-		m_pLeaf->Random(13000);
 	}
 
 	// FPSカウンタを初期化
@@ -405,6 +407,7 @@ void CManager::Uninit(void)
 	CObject::ReleaseAll();
 
 	// オブジェクトのモデルを破棄
+	CGrass::Unload();
 	CWater::Unload();
 	CMap::Unload();
 	CLeaf::Unload();
@@ -419,6 +422,12 @@ void CManager::Uninit(void)
 	CEffect3D::Unload();
 	CEffect2D::Unload();
 
+	// 草の破棄
+	if (m_pGrassManager != nullptr)
+	{// NULLチェック
+		m_pGrassManager = nullptr;
+	}
+	
 	// 風の破棄
 	if (m_pWind != nullptr)
 	{// NULLチェック
@@ -746,7 +755,6 @@ void CManager::Reset(void)
 {
 	// ゲームオブジェクトの破棄
 	CObject::ReleaseAll();
-	m_pLeaf->Reset();
 	m_pEffectBatching->Reset();
 	m_pMapObject->Reset();
 
@@ -754,6 +762,7 @@ void CManager::Reset(void)
 	m_pWind = nullptr;
 	m_pWater = nullptr;
 	m_pMap = nullptr;
+	m_pGrassManager = nullptr;
 
 	// ポーズを解除
 	m_bPause = false;
@@ -808,8 +817,16 @@ void CManager::Reset(void)
 	// 配置オブジェクトの読み込み
 	CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
 
-	// 草の設定
-	m_pLeaf->Random(13000);
+	// 草の生成
+	if (m_pGrassManager == nullptr)
+	{// NULLチェック
+		m_pGrassManager = CGrassManager::Create(1000);
+
+		if (m_pGrassManager == nullptr)
+		{// NULLチェック
+			OutputDebugStringA("! ! ! 草の生成に失敗しました ! ! !\n");
+		}
+	}
 }
 
 //========================================================================

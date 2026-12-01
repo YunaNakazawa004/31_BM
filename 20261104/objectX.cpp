@@ -650,17 +650,56 @@ float CObjectX::GetRadius(void)
 }
 
 //========================================================================
+// 頂点データ上の頂点カラーの位置を取得
+//========================================================================
+int CObjectX::GetColorOff(void)
+{
+	// ローカル変数
+	CXModel* pXModel = CManager::GetXModel();				// モデルへのポインタ
+	D3DVERTEXELEMENT9 decl[MAX_FVF_DECL_SIZE];			
+	pXModel->GetMesh(m_nIdxModel)->GetDeclaration(decl);	// メッシュの頂点宣言を取得
+	int nColorOff = -1;
+
+	for (int nCnt = 0; decl[nCnt].Stream != 0xFF; nCnt++)
+	{
+		if (decl[nCnt].Usage == D3DDECLUSAGE_COLOR && decl[nCnt].UsageIndex == 0) 
+		{// 色情報を見つけた
+			nColorOff = decl[nCnt].Offset;
+
+			break;
+		}
+	}
+
+	return nColorOff;
+}
+
+//========================================================================
 // 頂点座標を取得
 //========================================================================
-HRESULT CObjectX::GetVtxPos(std::vector<D3DXVECTOR3>* vpVtxPos)
+HRESULT CObjectX::GetVtx(std::vector<D3DXVECTOR3>* vpVtxPos, std::vector<D3DXCOLOR>* vpVtxCol, int* pNumVtx)
 {
 	// ローカル変数
 	CXModel* pXModel = CManager::GetXModel();				// モデルへのポインタ
 	int nNumVtx = pXModel->GetMesh(m_nIdxModel)->GetNumVertices();			// 頂点数
 	int nStride = pXModel->GetMesh(m_nIdxModel)->GetNumBytesPerVertex();	// 頂点ごとのバイト数
+	int nColorOff = GetColorOff();		// 頂点カラーの先頭からのバイト数
 
-	// クリア
-	vpVtxPos->clear();
+	// 頂点数を代入
+	if (pNumVtx != nullptr)
+	{// NULLチェック
+		*pNumVtx = nNumVtx;
+	}
+
+	// それぞれクリア
+	if (vpVtxPos != nullptr)
+	{// NULLチェック
+		vpVtxPos->clear();
+	}
+
+	if (vpVtxCol != nullptr)
+	{// NULLチェック
+		vpVtxCol->clear();
+	}
 
 	// 頂点バッファをロック
 	BYTE* pVtx = nullptr;
@@ -673,14 +712,55 @@ HRESULT CObjectX::GetVtxPos(std::vector<D3DXVECTOR3>* vpVtxPos)
 	for (int nCntVtx = 0; nCntVtx < nNumVtx; nCntVtx++)
 	{
 		// 通常の場合、頂点データの先頭12バイトが座標を表す
-		D3DXVECTOR3* pPos = (D3DXVECTOR3*)(pVtx + nCntVtx * nStride);
-		vpVtxPos->push_back(*pPos);
+		D3DXVECTOR3* pPos = (D3DXVECTOR3*)(pVtx + (nCntVtx * nStride));
+		D3DCOLOR Col = (D3DCOLOR)(pVtx + (nCntVtx * nStride) + nColorOff);
+		D3DXCOLOR colX(Col);
+
+		// 頂点座標
+		if (vpVtxPos != nullptr)
+		{// NULLチェック
+			vpVtxPos->push_back(*pPos);
+		}
+
+		// 頂点カラー
+		if (vpVtxCol != nullptr)
+		{// NULLチェック
+			vpVtxCol->push_back(colX);
+		}
 	}
 
 	// 頂点バッファをアンロック
 	pXModel->GetMesh(m_nIdxModel)->UnlockVertexBuffer();
 
 	return S_OK;
+}
+
+//========================================================================
+// 頂点カラー設定
+//========================================================================
+void CObjectX::SetVtxColor(std::vector<D3DXCOLOR>* vpVtxCol)
+{
+	// ローカル変数
+	CXModel* pXModel = CManager::GetXModel();				// モデルへのポインタ
+	int nNumVtx = pXModel->GetMesh(m_nIdxModel)->GetNumVertices();			// 頂点数
+	int nStride = pXModel->GetMesh(m_nIdxModel)->GetNumBytesPerVertex();	// 頂点ごとのバイト数
+	int nColorOff = GetColorOff();		// 頂点カラーの先頭からのバイト数
+
+	// 頂点バッファをロック
+	BYTE* pVtx = nullptr;
+
+	pXModel->GetMesh(m_nIdxModel)->LockVertexBuffer(0, (void**)&pVtx);
+
+	for (int nCntVtx = 0; nCntVtx < nNumVtx; nCntVtx++)
+	{
+		// 頂点カラーの位置を取得
+		D3DCOLOR* pCol = (D3DCOLOR*)(pVtx + (nCntVtx * nStride) + nColorOff);
+
+		*pCol = (D3DXCOLOR)vpVtxCol->at(nCntVtx);
+	}
+
+	// 頂点バッファをアンロック
+	pXModel->GetMesh(m_nIdxModel)->UnlockVertexBuffer();
 }
 
 //========================================================================

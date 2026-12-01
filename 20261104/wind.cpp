@@ -281,7 +281,6 @@ void CWind::Update(void)
 		if (m_pBird != nullptr)
 		{// ’¹‚ª¶¬‚³‚ê‚Ä‚¢‚é
 			// •—‚É‚æ‚Á‚Ä‘‚ð“®‚©‚·
-			CManager::GetLeaf()->SetStartFlow(pos, rot);
 		}
 	}
 

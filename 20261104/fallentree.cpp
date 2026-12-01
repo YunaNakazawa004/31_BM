@@ -136,7 +136,7 @@ HRESULT CFallenTree::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	m_nCounter = 0;
 
 	// 頂点座標を取得
-	GetVtxPos(&m_vVtxPos);
+	GetVtx(&m_vVtxPos, nullptr, nullptr);
 
 	// 影に使う頂点を設定
 	m_vnVtx.push_back(20);
