@@ -57,6 +57,7 @@ public:
 	D3DXVECTOR2 GetBlock(void) { return m_block; }
 	void SetMatrix(const D3DXMATRIX mtxWorld) { m_mtxWorld = mtxWorld; }
 	void SetCalc(const bool bCalc) { m_bCalc = bCalc; }
+	D3DXMATRIX GetMatrix(void) { return m_mtxWorld; }
 
 	HRESULT CreateVtxBuff(const int nValue);
 	HRESULT CreateVtxBuffMulti(const int nValue);

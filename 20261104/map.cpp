@@ -126,6 +126,9 @@ HRESULT CMap::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const D3DXVECTO
 	// マップ読み込み
 	ReadData("data\\map.bin");
 
+	// 法線設定
+	SetNor();
+
 	return S_OK;
 }
 

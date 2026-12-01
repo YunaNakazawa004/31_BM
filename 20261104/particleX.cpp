@@ -187,3 +187,13 @@ void CParticleX::Update(void)
 void CParticleX::Draw(void)
 {
 }
+
+//========================================================================
+// マトリックスを取得
+//========================================================================
+D3DXMATRIX CParticleX::GetMatrix(void)
+{
+	D3DXMATRIX mtx;		// 単位行列
+
+	return mtx;
+}

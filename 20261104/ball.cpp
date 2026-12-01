@@ -30,6 +30,7 @@
 #include "leaf.h"
 #include "map.h"
 #include "fog.h"
+#include "grass_manager.h"
 
 //************************************************************************
 // マクロ定義
@@ -235,6 +236,7 @@ void CBall::Update(void)
 	CInputKeyboard* pInputKeyboard = CManager::GetInputKeyboard();		// キーボード入力の取得
 	CInputJoypad* pInputJoypad = CManager::GetInputJoypad();			// ジョイパッド入力の取得
 	CDebugProc* pDebug = CManager::GetDebugProc();
+	CMap* pMap = CManager::GetMap();
 	D3DXVECTOR3 pos = CBall::GetPosition();
 	D3DXVECTOR3 rot = CBall::GetRotation();
 	float frotDiff = 0.0f;
@@ -286,16 +288,16 @@ void CBall::Update(void)
 	D3DXVECTOR2 polygonIdx = { -1.0f,-1.0f };		// ポリゴン番号
 
 	// ポリゴン番号を取得
-	polygonIdx = CManager::GetMap()->GetPolygonIdx(pos);
+	polygonIdx = pMap->GetPolygonIdx(pos);
 
 	// 地面の高さを取得
-	fHeight = CManager::GetMap()->GetHeight(pos, polygonIdx);
+	fHeight = pMap->GetHeight(pos, polygonIdx);
 
-	// 最も近い頂点を取得
-	int nNearVtx = CManager::GetMap()->GetNearestVtx(pos, m_fRadius * 3.0f);
+	//// 最も近い頂点を取得
+	//int nNearVtx = pMap->GetNearestVtx(pos, m_fRadius * 3.0f);
 
-	// 透明度を変える
-	CManager::GetMap()->SetColor(nNearVtx, D3DXCOLOR(1.0f, 1.0f, 1.0f, 0.0f));
+	//// 透明度を変える
+	//pMap->SetColor(nNearVtx, D3DXCOLOR(1.0f, 1.0f, 1.0f, 0.0f));
 
 	if (pos.y - m_fRadius < fHeight)
 	{// 地面との当たり判定
@@ -322,9 +324,10 @@ void CBall::Update(void)
 		CManager::GetMTRenderer()->SetMultiRendering(false);
 	}
 
-#ifndef _DEBUG
+//#ifndef _DEBUG
 	// 草との当たり判定
-#endif
+	CManager::GetGrassManager()->CollisionAll(pos, m_fRadius);
+//#endif
 
 	// 移動制限
 	if (pos.x + m_fRadius > CManager::GetLimit().x + CManager::GetCenter().x)

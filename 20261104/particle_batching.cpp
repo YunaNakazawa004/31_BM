@@ -231,3 +231,13 @@ void CParticleBatching::Update(void)
 void CParticleBatching::Draw(void)
 {
 }
+
+//========================================================================
+// マトリックスを取得
+//========================================================================
+D3DXMATRIX CParticleBatching::GetMatrix(void)
+{
+	D3DXMATRIX mtx;		// 単位行列
+
+	return mtx;
+}

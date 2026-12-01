@@ -216,3 +216,13 @@ void CParticle3D::Update(void)
 void CParticle3D::Draw(void)
 {
 }
+
+//========================================================================
+// マトリックスを取得
+//========================================================================
+D3DXMATRIX CParticle3D::GetMatrix(void)
+{
+	D3DXMATRIX mtx;		// 単位行列
+
+	return mtx;
+}

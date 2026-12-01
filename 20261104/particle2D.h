@@ -51,6 +51,7 @@ public:
 
 	D3DXVECTOR3 GetPosition(void) { return m_posP; }
 	D3DXVECTOR3 GetRotation(void) { return DEFAULT_VECTOR3; }
+	D3DXMATRIX GetMatrix(void);
 
 private:
 	CEffect2D* m_apEffect[PARTICLE2D_EFFECT];		// エフェクトのインスタンス

@@ -40,6 +40,7 @@ public:
 	CWind* GetWindRight(void) { return m_pWindRight; }
 	D3DXVECTOR3 GetPosition(void) { return m_pos; }
 	D3DXVECTOR3 GetRotation(void) { return DEFAULT_VECTOR3; }
+	D3DXMATRIX GetMatrix(void);
 
 private:
 	std::vector<CBall*> m_vpBall;		// 球のインスタンス

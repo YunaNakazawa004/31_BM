@@ -51,6 +51,7 @@ public:
 	void SetTexUV(const int nTexWidth, const int nTexHeight);
 	void SetDisp(const bool bDisp) { m_bDisp = bDisp; }
 	void SwapDisp(void) { m_bDisp = m_bDisp ? false : true; }
+	D3DXMATRIX GetMatrix(void) { return m_mtxWorld; }
 
 	float GetHeight(const D3DXVECTOR3 pos);
 

@@ -78,6 +78,7 @@ public:
 	void SwapDisp(void) { m_bDisp = m_bDisp ? false : true; }
 	void SetState(const STATE state) { m_state = state; }
 	STATE GetState(void) { return m_state; }
+	D3DXMATRIX GetMatrix(void) { return m_mtxWorld; }
 
 	void UpdateShadow(void);
 

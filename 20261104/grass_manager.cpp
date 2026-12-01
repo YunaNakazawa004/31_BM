@@ -21,7 +21,6 @@
 // マクロ定義
 //************************************************************************
 #define ERROR_NUM			(999999)											// 試行回数エラー
-#define DEFAULT_COLOR		(D3DXCOLOR(0.7945f, 0.7697f, 0.5707f, 1.0f))		// 既定の色
 
 //************************************************************************
 // 静的メンバ変数宣言
@@ -123,6 +122,63 @@ void CGrassManager::Update(void)
 //========================================================================
 void CGrassManager::Draw(void)
 {
+	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
+	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
+	
+	// ライティングオフ
+	pDevice->SetRenderState(D3DRS_LIGHTING, FALSE);
+
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		m_vpGrass.at(nCntGrass)->Draw();
+	}
+
+	// ライティングオン
+	//pDevice->SetRenderState(D3DRS_LIGHTING, TRUE);
+}
+
+//========================================================================
+// マトリックスを取得
+//========================================================================
+D3DXMATRIX CGrassManager::GetMatrix(void)
+{
+	D3DXMATRIX mtx;		// 単位行列
+
+	return mtx;
+}
+
+//========================================================================
+// 当たり判定
+//========================================================================
+bool CGrassManager::CollisionAll(const D3DXVECTOR3 pos, const float fRadius)
+{
+	bool bColl = false;
+
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		if (m_vpGrass.at(nCntGrass)->GetUpdate() == false)
+		{// 更新されていない
+			continue;
+		}
+
+		D3DXVECTOR3 dist;
+
+		// 距離を計算
+		dist = pos - m_vpGrass.at(nCntGrass)->GetPosition();
+
+		if ((D3DXVec3Length(&dist) < (m_vpGrass.at(nCntGrass)->GetRadius() + fRadius)))
+		{// 近いなら当たり判定
+			// 当たり判定
+			//Collision(pos, nCntGrass);
+
+			// 色を変更
+			m_vpGrass.at(nCntGrass)->SetColorWOAlpha(GRASS_COLOR);
+
+			bColl = true;
+		}
+	}
+
+	return bColl;
 }
 
 //========================================================================
@@ -132,6 +188,7 @@ void CGrassManager::Random(const int nValue)
 {
 	// ローカル変数
 	D3DXVECTOR3 pos = DEFAULT_VECTOR3;		// 設置する位置
+	D3DXVECTOR3 rot = DEFAULT_VECTOR3;		// 設置する向き
 	D3DXVECTOR3 posOff = DEFAULT_VECTOR3;	// 設置する一個区画あたりの基準位置
 	D3DXVECTOR2 block = DEFAULT_VECTOR2;	// 区画の分割数
 	float fLengthX = (CManager::GetLimit().x * 2.0f);	// 設置できる最大距離（X方向）
@@ -171,8 +228,11 @@ void CGrassManager::Random(const int nValue)
 		pos.y = CManager::GetCenter().y + posOff.y;
 		pos.z = CManager::GetCenter().z + posOff.z + (rand() % (int)(fLengthAreaZ));
 
+		rot.y = RANDOM_ROT((int)(FULL_PI * 100.0f));
+
 		// 生成
-		m_vpGrass.push_back(CGrass::Create(pos, DEFAULT_VECTOR3));
+		m_vpGrass.push_back(CGrass::Create(pos, rot));
+		m_nNumGrass++;
 		nCount++;
 
 		nLoopNum++;		// 試行回数をカウント

@@ -333,6 +333,27 @@ void CMeshFieldM::SetColor(const int nCntVtx, const D3DXCOLOR col)
 }
 
 //========================================================================
+// 頂点カラーを取得
+//========================================================================
+D3DXCOLOR CMeshFieldM::GetColor(const int nCntVtx)
+{
+	D3DXCOLOR col;
+
+	VERTEX_3D_MULTI* pVtx;
+
+	// 頂点バッファをロックし、頂点情報へのポインタを取得
+	GetVtxBuff()->Lock(0, 0, (void**)&pVtx, 0);
+
+	// 頂点カラーの設定
+	col = pVtx[nCntVtx].col;
+
+	// 頂点バッファをアンロックする
+	GetVtxBuff()->Unlock();
+
+	return col;
+}
+
+//========================================================================
 // テクスチャ座標設定
 //========================================================================
 void CMeshFieldM::SetTexUV(const int nCntVtx, const float ftexU, const float ftexV)

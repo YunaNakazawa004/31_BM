@@ -364,8 +364,8 @@ void CObject::DrawAll(void)
 		{
 			CObject* pObjectNext = pObject->m_pNext;			// 次のオブジェクトを保存
 
-			if (pObject->m_bUpdate == true)
-			{// 更新するものだけ
+			if (pObject->m_bUpdate == true && pObject->GetType() != CObject::TYPE_GRASS)
+			{// 更新するものだけ/草はここでは描画しない
 				// 描画処理
 				pObject->Draw();
 			}

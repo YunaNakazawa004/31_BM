@@ -50,6 +50,7 @@ public:
 
 	D3DXVECTOR3 GetPosition(void) { return m_posP; }
 	D3DXVECTOR3 GetRotation(void) { return DEFAULT_VECTOR3; }
+	D3DXMATRIX GetMatrix(void);
 
 private:
 	D3DXVECTOR3 m_posP;			// äÓèÄÇÃà íu

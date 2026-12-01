@@ -65,7 +65,7 @@ END_GRASSSET
 #---------------------------------------
 COLORSET
 	NUM_COLOR = 20
-	DEFAULT = 0.8958 0.8679 0.641 1.0
+	DEFAULT = 0.8945 0.8603 0.641 1.0
 	
 	COLOR
 		INDEX = 4

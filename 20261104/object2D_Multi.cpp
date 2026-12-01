@@ -850,3 +850,13 @@ bool CObject2DM::MouseCollision(const POINT MousePos, const float fWidth, const 
 
 	return false;
 }
+
+//========================================================================
+// マトリックスを取得
+//========================================================================
+D3DXMATRIX CObject2DM::GetMatrix(void)
+{
+	D3DXMATRIX mtx;		// 単位行列
+
+	return mtx;
+}

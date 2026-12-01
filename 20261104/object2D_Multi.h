@@ -58,6 +58,8 @@ public:
 
 	bool MouseCollision(const POINT MousePos, const float fWidth, const float fHeight);
 
+	D3DXMATRIX GetMatrix(void);
+
 private:
 	LPDIRECT3DVERTEXBUFFER9 m_pVtxBuff;			// 頂点バッファへのポインタ
 	int m_aIdxTexture[2];		// テクスチャのインデックス

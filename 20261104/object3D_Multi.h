@@ -53,6 +53,7 @@ public:
 	void SetTexMScroll(const float fScrollX, const float fScrollY);
 	void SetDisp(const bool bDisp) { m_bDisp = bDisp; }
 	void SwapDisp(void) { m_bDisp = m_bDisp ? false : true; }
+	D3DXMATRIX GetMatrix(void) { return m_mtxWorld; }
 
 	float GetHeight(const D3DXVECTOR3 pos);
 

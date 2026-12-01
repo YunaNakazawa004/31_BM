@@ -35,6 +35,9 @@ public:
 
 	D3DXVECTOR3 GetPosition(void) { return DEFAULT_VECTOR3; }
 	D3DXVECTOR3 GetRotation(void) { return DEFAULT_VECTOR3; }
+	D3DXMATRIX GetMatrix(void);
+
+	bool CollisionAll(const D3DXVECTOR3 pos, const float fRadius);
 
 	void Random(const int nValue);
 

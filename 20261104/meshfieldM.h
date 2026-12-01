@@ -51,6 +51,7 @@ public:
 	void SetColor(const D3DXCOLOR col);
 	void SetColor(const int nCntVtx, const D3DXCOLOR col);
 	D3DXCOLOR GetColor(void) { return m_col; }
+	D3DXCOLOR GetColor(const int nCntVtx);
 	void SetTexUV(const int nCntVtx, const float ftexU, const float ftexV);
 	void SetTexScroll(const int nCntVtx, const float fScrollU, const float fScrollV);
 	void SetTexMScroll(const int nCntVtx, const float fScrollU, const float fScrollV);

@@ -342,3 +342,13 @@ void CBallManager::Random(const int nValue, const D3DXVECTOR3 center, const floa
 		m_pWindRight = CWind::Create(D3DXVECTOR3(center.x + 200.0f, center.y, center.z - 200.0f), D3DXVECTOR3(0.0f, 0.0f, -1.0f), 3.0f, 0.4f, true);
 	}
 }
+
+//========================================================================
+// マトリックスを取得
+//========================================================================
+D3DXMATRIX CBallManager::GetMatrix(void)
+{
+	D3DXMATRIX mtx;		// 単位行列
+
+	return mtx;
+}

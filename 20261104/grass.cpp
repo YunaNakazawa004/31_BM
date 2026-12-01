@@ -22,7 +22,9 @@
 //************************************************************************
 // マクロ定義
 //************************************************************************
-#define RADIUS		(40.0f)				// 半径
+#define RADIUS				(40.0f)				// 半径
+#define SHAKE_SPEED			(0.005f)			// 揺れるスピード
+#define SHAKE_VALUE			(0.0005f)			// どれくらい揺れるか
 
 //************************************************************************
 // 静的メンバ変数宣言
@@ -134,18 +136,19 @@ HRESULT CGrass::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	m_rot = rot;
 	m_fRadius = RADIUS;
 
-	// 位置を調整
-	float fHeight = 0.0f;		// 地面の高さ
-	D3DXVECTOR2 polygonIdx = { -1.0f,-1.0f };		// ポリゴン番号
+	// マトリックスを計算
+	D3DXMATRIX mtxRot, mtxTrans;
 
-	// ポリゴン番号を取得
-	polygonIdx = CManager::GetMap()->GetPolygonIdx(pos);
+	// ワールドマトリックスの初期化
+	D3DXMatrixIdentity(&m_mtxWorld);
 
-	// 地面の高さを取得
-	fHeight = CManager::GetMap()->GetHeight(pos, polygonIdx);
+	// 向きを反映
+	D3DXMatrixRotationYawPitchRoll(&mtxRot, m_rot.y, m_rot.x, m_rot.z);
+	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxRot);
 
-	// 高さを変更
-	m_pos.y = fHeight;
+	// 位置を反映
+	D3DXMatrixTranslation(&mtxTrans, m_pos.x, m_pos.y, m_pos.z);
+	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxTrans);
 
 	// ファイルから草を読み込み
 	SetData("data\\grass.txt");
@@ -187,6 +190,18 @@ void CGrass::Update(void)
 
 	// 上記のどちらでもない
 	SetUpdate(true);
+
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		if (CManager::GetCamera()->GetDistance(m_pos) > 1000.0f)
+		{// カメラから遠い
+			continue;
+		}
+
+		// ゆらゆら
+		m_vpGrass.at(nCntGrass)->fShake += SHAKE_SPEED;
+		m_vpGrass.at(nCntGrass)->rotShake.z += cosf(m_vpGrass.at(nCntGrass)->fShake) * SHAKE_VALUE;
+	}
 }
 
 //========================================================================
@@ -194,6 +209,27 @@ void CGrass::Update(void)
 //========================================================================
 void CGrass::Draw(void)
 {
+	D3DXMATRIX mtxRot, mtxTrans;
+
+	// ワールドマトリックスの初期化
+	D3DXMatrixIdentity(&m_mtxWorld);
+
+	// 向きを反映
+	D3DXMatrixRotationYawPitchRoll(&mtxRot, m_rot.y, m_rot.x, m_rot.z);
+	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxRot);
+
+	// 位置を反映
+	D3DXMatrixTranslation(&mtxTrans, m_pos.x, m_pos.y, m_pos.z);
+	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxTrans);
+
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		// 色を設定する
+		m_vpGrass.at(nCntGrass)->pGrass->SetVtxColor(&m_vpGrass.at(nCntGrass)->vVtxCol);
+
+		// 描画処理
+		m_vpGrass.at(nCntGrass)->pGrass->Draw();
+	}
 }
 
 //========================================================================
@@ -207,29 +243,56 @@ void CGrass::SetColor(D3DXCOLOR col)
 		{
 			m_vpGrass.at(nCnt)->vVtxCol.at(nCntVtx) = col;
 		}
-
-		// 色を適用
-		m_vpGrass.at(nCnt)->pGrass->SetVtxColor(&m_vpGrass.at(nCnt)->vVtxCol);
 	}
 }
 
 //========================================================================
 // 色を設定
 //========================================================================
-void CGrass::SetColor(const int nIdx, D3DXCOLOR col)
+void CGrass::SetColorWOAlpha(D3DXCOLOR col)
 {
 	for (int nCnt = 0; nCnt < m_nNumGrass; nCnt++)
 	{
-		if (nIdx < 0 || nIdx > m_vpGrass.at(nCnt)->nNumVtx)
+		for (int nCntVtx = 0; nCntVtx < m_vpGrass.at(nCnt)->nNumVtx; nCntVtx++)
+		{
+			m_vpGrass.at(nCnt)->vVtxCol.at(nCntVtx).r = col.r;
+			m_vpGrass.at(nCnt)->vVtxCol.at(nCntVtx).g = col.g;
+			m_vpGrass.at(nCnt)->vVtxCol.at(nCntVtx).b = col.b;
+		}
+	}
+}
+
+//========================================================================
+// 色を設定
+//========================================================================
+void CGrass::SetColorGrass(const int nIdxGrass, D3DXCOLOR col)
+{
+	if (nIdxGrass < 0 || nIdxGrass > m_nNumGrass)
+	{// 範囲外
+		return;
+	}
+
+	for (int nCnt = 0; nCnt < m_vpGrass.at(nCnt)->nNumVtx; nCnt++)
+	{
+		// 色を保存
+		m_vpGrass.at(nIdxGrass)->vVtxCol.at(nCnt) = col;
+	}
+}
+
+//========================================================================
+// 色を設定
+//========================================================================
+void CGrass::SetColorVtx(const int nIdxVtx, D3DXCOLOR col)
+{
+	for (int nCnt = 0; nCnt < m_nNumGrass; nCnt++)
+	{
+		if (nIdxVtx < 0 || nIdxVtx > m_vpGrass.at(nCnt)->nNumVtx)
 		{// 範囲外
 			continue;
 		}
 
 		// 色を保存
-		m_vpGrass.at(nCnt)->vVtxCol.at(nIdx) = col;
-
-		// 色を適用
-		m_vpGrass.at(nCnt)->pGrass->SetVtxColor(&m_vpGrass.at(nCnt)->vVtxCol);
+		m_vpGrass.at(nCnt)->vVtxCol.at(nIdxVtx) = col;
 	}
 }
 
@@ -242,6 +305,8 @@ void CGrass::SetUpdate(const bool bUpdate)
 	{
 		m_vpGrass.at(nCntGrass)->pGrass->SetUpdate(bUpdate);
 	}
+
+	CObject::SetUpdate(bUpdate);
 }
 
 //========================================================================
@@ -323,9 +388,16 @@ HRESULT CGrass::SetData(const char* pFilename)
 						{// 設定終了
 							Grass* pGrass = new Grass;
 
+							// 生成
 							m_vpGrass.push_back(pGrass);
-							m_vpGrass.at(m_nNumGrass)->pGrass = CObjectX::Create(m_pos + pos, rot, 
+							m_vpGrass.at(m_nNumGrass)->pGrass = CObjectX::Create(pos, rot,
 								CObject::TYPE_GRASS, nIdxModel, 3);
+
+							// 親を設定
+							m_vpGrass.at(m_nNumGrass)->pGrass->SetParent(this);
+
+							// 位置を調整
+							m_vpGrass.at(m_nNumGrass)->pGrass->HeightCalc();
 
 							// 頂点データを取得
 							m_vpGrass.at(m_nNumGrass)->pGrass->GetVtx(&m_vpGrass.at(m_nNumGrass)->vVtxPos, &m_vpGrass.at(m_nNumGrass)->vVtxCol, &m_vpGrass.at(m_nNumGrass)->nNumVtx);
@@ -342,7 +414,7 @@ HRESULT CGrass::SetData(const char* pFilename)
 					continue;
 				}
 			}
-			
+
 			if (line.find("COLORSET") != std::string::npos)
 			{// 色を設定
 				int nNumColor = 0;		// 設定する数
@@ -401,7 +473,7 @@ HRESULT CGrass::SetData(const char* pFilename)
 						if (line.find("END_COLOR") != std::string::npos)
 						{// 設定終了
 							// 色を適用
-							SetColor(nIdx, col);
+							SetColorVtx(nIdx, col);
 
 							file >> line;				// 次の文字
 						}

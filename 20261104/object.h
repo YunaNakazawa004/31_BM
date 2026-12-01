@@ -104,6 +104,7 @@ public:
 
 	virtual D3DXVECTOR3 GetPosition(void) = 0;
 	virtual D3DXVECTOR3 GetRotation(void) = 0;
+	virtual D3DXMATRIX GetMatrix(void) = 0;
 
 	static void ReleaseAll(void);
 	static void UpdateAll(void);
