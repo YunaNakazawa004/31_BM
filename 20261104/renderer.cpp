@@ -14,6 +14,7 @@
 #include "object.h"
 #include "camera.h"
 #include "shadowSt.h"
+#include "fog.h"
 
 //*****************************************************************************
 // マクロ定義
@@ -188,7 +189,7 @@ void CRenderer::Draw(void)
 		CShadowSt::DrawShadow();
 
 		// フォグを有効にする
-		m_pD3DDevice->SetRenderState(D3DRS_FOGENABLE, TRUE);
+		m_pD3DDevice->SetRenderState(D3DRS_FOGENABLE, CManager::GetFog()->Get());
 
 		// バッチ描画エフェクト
 		CEffectBatching* pEffectBatching = CManager::GetEffectBatching();

@@ -33,10 +33,14 @@ public:
 	float GetEnd(void) { return m_fEnd; }
 	void Set(void);
 
+	void Swap(void);
+	bool Get(void) { return m_bFog; }
+
 private:
 	D3DXCOLOR m_col;		// 色
 	float m_fStart;			// 開始位置
 	float m_fEnd;			// 終了位置
+	bool m_bFog;			// フォグをかけるかどうか
 };
 
 #endif

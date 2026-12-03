@@ -205,6 +205,7 @@
     <ClCompile Include="sound.cpp" />
     <ClCompile Include="tcp_client.cpp" />
     <ClCompile Include="texture.cpp" />
+    <ClCompile Include="time_manager.cpp" />
     <ClCompile Include="tree.cpp" />
     <ClCompile Include="wallMM.cpp" />
     <ClCompile Include="water.cpp" />
@@ -272,6 +273,7 @@
     <ClInclude Include="sound.h" />
     <ClInclude Include="tcp_client.h" />
     <ClInclude Include="texture.h" />
+    <ClInclude Include="time_manager.h" />
     <ClInclude Include="tree.h" />
     <ClInclude Include="wallMM.h" />
     <ClInclude Include="water.h" />

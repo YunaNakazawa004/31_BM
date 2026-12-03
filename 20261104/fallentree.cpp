@@ -17,6 +17,7 @@
 
 #include "shadowSt.h"
 #include "map_object.h"
+#include "light.h"
 
 //************************************************************************
 // マクロ定義
@@ -213,6 +214,7 @@ void CFallenTree::UpdateShadow(void)
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
 	CXModel* pXModel = CManager::GetXModel();				// モデルへのポインタ
+	CLight* pLight = CManager::GetLight();					// ライトの取得
 	D3DLIGHT9 light;				// ライト情報
 	D3DXVECTOR3 vecLight;			// ライトのベクトル
 	D3DXVECTOR3 rotShadow;			// 影の向き
@@ -225,8 +227,8 @@ void CFallenTree::UpdateShadow(void)
 	D3DXVec3Normalize(&vecLight, &vecLight);
 
 	// 自分の向きを合成
-	rotShadow.x = acosf(vecLight.y) + D3DX_PI;		// 逆余弦
-	rotShadow.y = atan2f(vecLight.x, vecLight.z) - GetRotation().y;
+	rotShadow.x = pLight->GetRotV();
+	rotShadow.y = pLight->GetRotH() - GetRotation().y;
 	rotShadow.z = 0.0f;
 
 	// ライトの向きを補正

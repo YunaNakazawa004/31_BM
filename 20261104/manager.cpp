@@ -41,6 +41,7 @@
 #include "water.h"
 #include "grass.h"
 #include "grass_manager.h"
+#include "time_manager.h"
 
 #include "effect2D.h"
 #include "effect3D.h"
@@ -70,6 +71,7 @@ CMap* CManager::m_pMap = nullptr;						// マップのインスタンス
 CWater* CManager::m_pWater = nullptr;					// 水面のインスタンス
 CMapObject* CManager::m_pMapObject = nullptr;			// 配置オブジェクトのインスタンス
 CGrassManager* CManager::m_pGrassManager = nullptr;		// 草のインスタンス
+CTimeManager* CManager::m_pTimeManager = nullptr;		// タイム管理のインスタンス
 CTcpClient* CManager::m_pTcpClient = nullptr;			// TCP送受信のインスタンス
 int CManager::m_nCountFPS = 0;							// FPSカウンター
 bool CManager::m_bPause = false;						// ポーズするかしないか
@@ -104,6 +106,7 @@ CManager::CManager()
 	m_pWater = nullptr;
 	m_pMapObject = nullptr;
 	m_pGrassManager = nullptr;
+	m_pTimeManager = nullptr;
 	m_pTcpClient = nullptr;
 	m_nCountFPS = 0;
 	m_bPause = false;
@@ -225,6 +228,18 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 			return E_FAIL;
 		}
 	}
+	
+	// タイム管理の生成
+	if (SUCCEEDED(CreateInstance(&m_pTimeManager)))
+	{// タイム管理の生成に成功
+		// 初期化処理
+		if (FAILED(m_pTimeManager->Init()))
+		{// 初期化処理が失敗した場合
+			OutputDebugStringA("! ! ! タイム管理の初期化に失敗しました ! ! !\n");
+
+			return E_FAIL;
+		}
+	}
 
 	// フォグの生成
 	if (SUCCEEDED(CreateInstance(&m_pFog)))
@@ -323,7 +338,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// マップの生成
 	if (m_pMap == nullptr)
 	{// NULLチェック
-		m_pMap = CMap::Create(DEFAULT_VECTOR3, DEFAULT_VECTOR3, D3DXVECTOR2(300.0f, 300.0f), D3DXVECTOR2(100.0f, 100.0f));
+		m_pMap = CMap::Create(DEFAULT_VECTOR3, DEFAULT_VECTOR3, D3DXVECTOR2(50.0f, 50.0f), D3DXVECTOR2(100.0f, 100.0f));
 
 		if (m_pMap == nullptr)
 		{// NULLチェック
@@ -336,7 +351,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// 水面の生成
 	if (m_pWater == nullptr)
 	{// NULLチェック
-		m_pWater = CWater::Create(D3DXVECTOR3(1000.0f, -100.0f, 0.0f), DEFAULT_VECTOR3, D3DXVECTOR2(50.0f, 300.0f), D3DXVECTOR2(100.0f, 100.0f));
+		m_pWater = CWater::Create(D3DXVECTOR3(0.0f, -50.0f, 0.0f), DEFAULT_VECTOR3, D3DXVECTOR2(200.0f, 200.0f), D3DXVECTOR2(25.0f, 25.0f));
 
 		if (m_pWater == nullptr)
 		{// NULLチェック
@@ -522,6 +537,16 @@ void CManager::Uninit(void)
 		m_pFog = nullptr;
 	}
 	
+	// タイム管理の破棄
+	if (m_pTimeManager != nullptr)
+	{// NULLチェック
+		// 終了処理
+		m_pTimeManager->Uninit();
+
+		delete m_pTimeManager;
+		m_pTimeManager = nullptr;
+	}
+	
 	// ライトの破棄
 	if (m_pLight != nullptr)
 	{// NULLチェック
@@ -675,6 +700,12 @@ void CManager::Update(void)
 		m_pFog->Update();
 	}
 	
+	if (m_pTimeManager != nullptr)
+	{// NULLチェック
+		// タイム管理の更新
+		m_pTimeManager->Update();
+	}
+	
 	if (m_pLight != nullptr)
 	{// NULLチェック
 		// ライトの更新
@@ -708,6 +739,14 @@ void CManager::Update(void)
 			if (m_pRenderer != nullptr)
 			{// NULLチェック
 				m_pRenderer->SwapWireFrame();
+			}
+		}
+		
+		if (m_pInputKeyboard->GetTrigger(DIK_F2) == true)
+		{// ワイヤーフレーム切り替え
+			if (m_pFog != nullptr)
+			{// NULLチェック
+				m_pFog->Swap();
 			}
 		}
 
@@ -757,6 +796,7 @@ void CManager::Reset(void)
 	CObject::ReleaseAll();
 	m_pEffectBatching->Reset();
 	m_pMapObject->Reset();
+	m_pTimeManager->Reset();
 
 	m_pBallManager = nullptr;
 	m_pWind = nullptr;

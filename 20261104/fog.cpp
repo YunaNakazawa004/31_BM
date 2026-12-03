@@ -27,6 +27,7 @@ CFog::CFog()
 	m_col = COLOR_WHITE;
 	m_fStart = 0.0f;
 	m_fEnd = 0.0f;
+	m_bFog = true;
 }
 
 //========================================================================
@@ -45,6 +46,7 @@ HRESULT CFog::Init(const D3DXCOLOR col, const float fStart, const float fEnd)
 	m_col = col;
 	m_fStart = fStart;
 	m_fEnd = fEnd;
+	m_bFog = true;
 
 	// 設定
 	Set();
@@ -121,4 +123,19 @@ void CFog::Set(void)
 
 	// 範囲ベースのフォグを使用
 	pDevice->SetRenderState(D3DRS_RANGEFOGENABLE, TRUE);
+}
+
+//========================================================================
+// フォグの効力を切り替え
+//========================================================================
+void CFog::Swap(void)
+{
+	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
+	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
+
+	// 切り替え
+	m_bFog = (m_bFog) ? false : true;
+
+	// フォグを有効にする
+	pDevice->SetRenderState(D3DRS_FOGENABLE, m_bFog);
 }

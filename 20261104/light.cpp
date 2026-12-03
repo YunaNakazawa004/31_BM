@@ -144,8 +144,25 @@ void CLight::Update(void)
 
 	pDebug->Print("\n< LIGHT >\n");
 	pDebug->Print("水平角度 [ J / L ] : ( %f )\n", m_fRotH);
-	pDebug->Print("水平角度 [ I / K ] : ( %f )\n", m_fRotV);
+	pDebug->Print("垂直角度 [ I / K ] : ( %f )\n", m_fRotV);
 #endif
+}
+
+//========================================================================
+// ライトの色設定処理
+//========================================================================
+void CLight::SetColor(D3DXCOLOR col)
+{
+	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
+	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
+
+	for (int nCntLight = 0; nCntLight < NUM_LIGHT; nCntLight++)
+	{
+		m_aLight[nCntLight].Diffuse = col;
+
+		// ライトを設定する
+		pDevice->SetLight(nCntLight, &m_aLight[nCntLight]);
+	}
 }
 
 //========================================================================
@@ -160,4 +177,60 @@ void CLight::SetColor(int nIdx, D3DXCOLOR col)
 
 	// ライトを設定する
 	pDevice->SetLight(nIdx, &m_aLight[nIdx]);
+}
+
+//========================================================================
+// 色を取得
+//========================================================================
+D3DXCOLOR CLight::GetColor(void)
+{
+	return m_aLight[0].Diffuse;
+}
+
+//========================================================================
+// ライトの位置を設定
+//========================================================================
+void CLight::SetRotH(const float fRotH)
+{
+	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
+	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
+	D3DXVECTOR3 vecDir;		// ライトの方向ベクトル
+
+	m_fRotH = fRotH;
+
+	// 傾きを補正
+	CObject::CorrectAngle(&m_fRotH, m_fRotH);
+
+	vecDir.x = sinf(m_fRotH) * sinf((D3DX_PI * 0.5f) - m_fRotV);
+	vecDir.y = cosf((D3DX_PI * 0.5f) - m_fRotV);
+	vecDir.z = cosf(m_fRotH) * sinf((D3DX_PI * 0.5f) - m_fRotV);
+	D3DXVec3Normalize(&vecDir, &vecDir);		// ベクトルを正規化する
+	m_aLight[0].Direction = vecDir;
+
+	// ライトを設定する
+	pDevice->SetLight(0, &m_aLight[0]);
+}
+
+//========================================================================
+// ライトの位置を設定
+//========================================================================
+void CLight::SetRotV(const float fRotV)
+{
+	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
+	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
+	D3DXVECTOR3 vecDir;		// ライトの方向ベクトル
+
+	m_fRotV = fRotV;
+
+	// 傾きを補正
+	CObject::CorrectAngle(&m_fRotH, m_fRotH);
+
+	vecDir.x = sinf(m_fRotH) * sinf((D3DX_PI * 0.5f) - m_fRotV);
+	vecDir.y = cosf((D3DX_PI * 0.5f) - m_fRotV);
+	vecDir.z = cosf(m_fRotH) * sinf((D3DX_PI * 0.5f) - m_fRotV);
+	D3DXVec3Normalize(&vecDir, &vecDir);		// ベクトルを正規化する
+	m_aLight[0].Direction = vecDir;
+
+	// ライトを設定する
+	pDevice->SetLight(0, &m_aLight[0]);
 }

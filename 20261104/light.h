@@ -27,7 +27,14 @@ public:
 	void Uninit(void);
 	void Update(void);
 
+	void SetColor(D3DXCOLOR col);
 	void SetColor(int nIdx, D3DXCOLOR col);
+	D3DXCOLOR GetColor(void);
+
+	void SetRotH(const float fRotH);
+	void SetRotV(const float fRotV);
+	float GetRotH(void) { return m_fRotH; }
+	float GetRotV(void) { return m_fRotV; }
 
 private:
 	D3DLIGHT9 m_aLight[NUM_LIGHT];			// ÉâÉCÉgèÓïÒ
