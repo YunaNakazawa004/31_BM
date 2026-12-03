@@ -62,6 +62,7 @@ public:
 	void SwapDisp(void) { m_bDisp = m_bDisp ? false : true; }
 
 	int GetNearestVtx(const D3DXVECTOR3 pos, const float fRadius);
+	int GetNearestVtx(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx);
 	void MoveVtx(const int nVtx, const D3DXVECTOR3 move, const float fRadius, const int terrain);
 
 	D3DXVECTOR2 GetPolygonIdx(const D3DXVECTOR3 pos);

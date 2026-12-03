@@ -98,6 +98,8 @@ CMesh* CMesh::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const D3DXVEC
 CMesh::CMesh(const int nPriority) :CObject(nPriority)
 {
 	// ’l‚ÌƒNƒŠƒA
+	m_pVtxBuff = nullptr;
+	m_pIdxBuff = nullptr;
 	m_pos = DEFAULT_VECTOR3;
 	m_rot = DEFAULT_VECTOR3;
 	m_scale = DEFAULT_VECTOR3;

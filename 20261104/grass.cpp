@@ -14,6 +14,7 @@
 #include "map.h"
 #include "camera.h"
 #include "fog.h"
+#include "particle3D.h"
 
 #include <iostream>
 #include <fstream>
@@ -23,8 +24,8 @@
 // マクロ定義
 //************************************************************************
 #define RADIUS				(40.0f)				// 半径
-#define SHAKE_SPEED			(0.005f)			// 揺れるスピード
-#define SHAKE_VALUE			(0.0005f)			// どれくらい揺れるか
+#define SHAKE_SPEED			(0.02f)				// 揺れるスピード
+#define SHAKE_VALUE			(0.003f)			// どれくらい揺れるか
 
 //************************************************************************
 // 静的メンバ変数宣言
@@ -115,6 +116,7 @@ CGrass::CGrass(const int nPriority) :CObject(nPriority)
 	m_pos = DEFAULT_VECTOR3;
 	m_rot = DEFAULT_VECTOR3;
 	m_fRadius = 0.0f;
+	m_col = COLOR_WHITE;
 	m_vpGrass.clear();
 	m_nNumGrass = 0;
 }
@@ -135,6 +137,7 @@ HRESULT CGrass::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	m_pos = pos;
 	m_rot = rot;
 	m_fRadius = RADIUS;
+	m_col = DEFAULT_COLOR;
 
 	// マトリックスを計算
 	D3DXMATRIX mtxRot, mtxTrans;
@@ -198,9 +201,17 @@ void CGrass::Update(void)
 			continue;
 		}
 
+		// ローカル変数
+		D3DXVECTOR3 rot = m_vpGrass.at(nCntGrass)->pGrass->GetRotation();
+		rot -= m_vpGrass.at(nCntGrass)->rotShake + m_vpGrass.at(nCntGrass)->rotColl;
+
 		// ゆらゆら
 		m_vpGrass.at(nCntGrass)->fShake += SHAKE_SPEED;
+		m_vpGrass.at(nCntGrass)->rotShake.x += sinf(m_vpGrass.at(nCntGrass)->fShake) * SHAKE_VALUE;
 		m_vpGrass.at(nCntGrass)->rotShake.z += cosf(m_vpGrass.at(nCntGrass)->fShake) * SHAKE_VALUE;
+
+		// 向きを設定
+		m_vpGrass.at(nCntGrass)->pGrass->SetRotation(rot + m_vpGrass.at(nCntGrass)->rotShake + m_vpGrass.at(nCntGrass)->rotColl);
 	}
 }
 
@@ -260,6 +271,8 @@ void CGrass::SetColorWOAlpha(D3DXCOLOR col)
 			m_vpGrass.at(nCnt)->vVtxCol.at(nCntVtx).b = col.b;
 		}
 	}
+
+	m_col = GRASS_COLOR;
 }
 
 //========================================================================
@@ -307,6 +320,52 @@ void CGrass::SetUpdate(const bool bUpdate)
 	}
 
 	CObject::SetUpdate(bUpdate);
+}
+
+//========================================================================
+// 近づいた場合の処理
+//========================================================================
+void CGrass::Collision(const D3DXVECTOR3 pos)
+{
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		// ローカル変数
+		D3DXVECTOR3 rotDest;		// 目的の向き
+		D3DXVECTOR2 dist;			// 距離
+		float fDist;				// 距離
+
+		// 向き
+		D3DXVECTOR3 rot = m_vpGrass.at(nCntGrass)->pGrass->GetRotation();
+		rot -= m_vpGrass.at(nCntGrass)->rotShake + m_vpGrass.at(nCntGrass)->rotColl;
+
+		// 距離を計算
+		dist.x = m_vpGrass.at(nCntGrass)->pGrass->GetPosition().x - pos.x;
+		dist.y = m_vpGrass.at(nCntGrass)->pGrass->GetPosition().z - pos.z;
+		fDist = D3DXVec2Length(&dist);
+
+		if (fDist < m_fRadius * 2.0f)
+		{// 距離が近い
+			D3DXVec2Normalize(&dist, &dist);
+
+			// 向きのオフセットに代入
+			rotDest.z = sinf(dist.x) * cosf(rot.y + D3DX_PI) * (((m_fRadius * 2.0f) - fDist) * 0.05f);
+		}
+		else
+		{// 近くなくなった
+			rotDest.z = 0.0f;
+		}
+
+		// Z向きを調整
+		CObject::CorrectAngle(&rotDest.z, rotDest.z);
+
+		m_vpGrass.at(nCntGrass)->rotColl.z += (rotDest.z - m_vpGrass.at(nCntGrass)->rotColl.z) * 0.1f;
+
+		// Z向きを調整
+		CObject::CorrectAngle(&m_vpGrass.at(nCntGrass)->rotColl.z, m_vpGrass.at(nCntGrass)->rotColl.z);
+
+		// 向きを設定
+		m_vpGrass.at(nCntGrass)->pGrass->SetRotation(rot + m_vpGrass.at(nCntGrass)->rotShake + m_vpGrass.at(nCntGrass)->rotColl);
+	}
 }
 
 //========================================================================

@@ -184,12 +184,6 @@ HRESULT CEffect3D::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 move, const boo
 	m_fSpeedHoming = fSpeedHoming;
 	m_bShadow = bShadow;
 
-	if (m_bShadow == true)
-	{// 影をバッチ描画エフェクトに設定する
-		CManager::GetEffectBatching()->Set(pos, move, fSpeed, bSpeedInertia,CEffectBatching::TYPE_ADD, bGravity, 0.0f, nLife, fRadius, fAddRadius, fMinusAlpha,
-			col, bShadow, bHoming, HomingObj, HomingPos, fSpeedHoming);
-	}
-
 	return S_OK;
 }
 

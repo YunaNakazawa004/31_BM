@@ -22,7 +22,7 @@
 //========================================================================
 CParticleX* CParticleX::Create(const char* pFilename, const D3DXVECTOR3 posP, const int nLifeP, const int nValue,
 	const D3DXVECTOR3 nor, const D3DXVECTOR3 angle, const D3DXVECTOR3 scale, const float fAddRadius, CParticleX::TYPE typeP,
-	const bool bGravity, const int nLifeE, const float fSpeedE, const bool bSpeedEInertia, const float fDist)
+	const float fGravity, const int nLifeE, const float fSpeedE, const bool bSpeedEInertia, const float fDist)
 {
 #ifndef LIST
 	if (CObject::GetNumAll() >= MAX_OBJECT)
@@ -44,7 +44,7 @@ CParticleX* CParticleX::Create(const char* pFilename, const D3DXVECTOR3 posP, co
 	if (pParticleX != nullptr)
 	{// NULLチェック
 		// 初期化処理
-		if (FAILED(pParticleX->Init(pFilename, posP, nLifeP, nValue, nor, angle, scale, fAddRadius, typeP, bGravity, nLifeE,
+		if (FAILED(pParticleX->Init(pFilename, posP, nLifeP, nValue, nor, angle, scale, fAddRadius, typeP, fGravity, nLifeE,
 			fSpeedE, bSpeedEInertia, fDist)))
 		{// もし失敗した場合
 			OutputDebugStringA("! ! ! パーティクルXの初期化に失敗しました ! ! !\n");
@@ -78,7 +78,7 @@ CParticleX::CParticleX(const int nPriority) :CObject(nPriority)
 	m_scale = DEFAULT_VECTOR3;
 	m_fAddRadius = 0.0f;
 	m_typeP = CParticleX::TYPE_NORMAL;
-	m_bGravity = false;
+	m_fGravity = false;
 	m_nLifeE = 0;
 	m_fSpeedE = 0.0f;
 	m_fDist = 0.0f;
@@ -96,7 +96,7 @@ CParticleX::~CParticleX()
 //========================================================================
 HRESULT CParticleX::Init(const char* pFilename, const D3DXVECTOR3 posP, const int nLifeP, const int nValue,
 	const D3DXVECTOR3 nor, const D3DXVECTOR3 angle, const D3DXVECTOR3 scale, const float fAddRadius, CParticleX::TYPE typeP,
-	const bool bGravity, const int nLifeE, const float fSpeedE, const bool bSpeedEInertia, const float fDist)
+	const float fGravity, const int nLifeE, const float fSpeedE, const bool bSpeedEInertia, const float fDist)
 {
 	// パーティクルXクラスの値を初期化
 	m_pFilename = pFilename;
@@ -108,7 +108,7 @@ HRESULT CParticleX::Init(const char* pFilename, const D3DXVECTOR3 posP, const in
 	m_scale = scale;
 	m_fAddRadius = fAddRadius;
 	m_typeP = typeP;
-	m_bGravity = bGravity;
+	m_fGravity = fGravity;
 	m_nLifeE = nLifeE;
 	m_fSpeedE = fSpeedE;
 	m_bSpeedEInertia = bSpeedEInertia;
@@ -137,6 +137,8 @@ void CParticleX::Update(void)
 
 	for (int nCntAppear = 0; nCntAppear < m_nValue; nCntAppear++)
 	{// 生成するだけ繰り返す
+		bool bBound = false;
+
 		switch (m_typeP)
 		{
 		case TYPE_NORMAL:		// 通常
@@ -161,12 +163,14 @@ void CParticleX::Update(void)
 
 			pos = m_posP + rot * m_fDist;
 
+			bBound = true;
+
 			break;
 		}
 
 		// Xエフェクトの生成
 		CEffectX::Create(m_pFilename, pos, rot, m_fSpeedE, m_bSpeedEInertia, m_nLifeE, m_scale,
-			m_fAddRadius, m_bGravity);
+			m_fAddRadius, m_fGravity, bBound);
 	}
 
 	// 寿命を減らす

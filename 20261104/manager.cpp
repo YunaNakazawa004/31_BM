@@ -230,7 +230,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	if (SUCCEEDED(CreateInstance(&m_pFog)))
 	{// フォグの生成に成功
 		// 初期化処理
-		if (FAILED(m_pFog->Init(COLOR_BEIGE, 1000.0f, 5000.0f)))
+		if (FAILED(m_pFog->Init(COLOR_BEIGE, 1000.0f, 3000.0f)))
 		{// 初期化処理が失敗した場合
 			OutputDebugStringA("! ! ! フォグの初期化に失敗しました ! ! !\n");
 

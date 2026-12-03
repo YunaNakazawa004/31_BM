@@ -168,7 +168,7 @@ void CBird::Uninit(void)
 			// I—¹ˆ—
 			m_vpBone.at(nCntBone)->Uninit();
 
-			delete[] m_vpBone.at(nCntBone);
+			delete m_vpBone.at(nCntBone);
 			m_vpBone.at(nCntBone) = nullptr;
 		}
 	}

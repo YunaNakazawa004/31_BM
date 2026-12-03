@@ -62,7 +62,7 @@ void CEffectX::Unload(void)
 // Xエフェクトクラスの生成処理
 //========================================================================
 CEffectX* CEffectX::Create(const char* pFilename, const D3DXVECTOR3 pos, const D3DXVECTOR3 move, const float fSpeed, const bool bSpeedInertia,
-	const int nLife, const D3DXVECTOR3 scale, const float fAddRadius, const bool bGravity)
+	const int nLife, const D3DXVECTOR3 scale, const float fAddRadius, const float fGravity, const bool bBound)
 {
 #ifndef LIST
 	if (CObject::GetNumAll() >= MAX_OBJECT)
@@ -88,7 +88,7 @@ CEffectX* CEffectX::Create(const char* pFilename, const D3DXVECTOR3 pos, const D
 		pEffectX->BindModel(m_nIdxModel);
 
 		// 初期化処理
-		if (FAILED(pEffectX->Init(pos, move, fSpeed, bSpeedInertia, nLife, scale, fAddRadius, bGravity)))
+		if (FAILED(pEffectX->Init(pos, move, fSpeed, bSpeedInertia, nLife, scale, fAddRadius, fGravity, bBound)))
 		{// もし失敗した場合
 			OutputDebugStringA("! ! ! Xエフェクトの初期化に失敗しました ! ! !\n");
 
@@ -118,7 +118,8 @@ CEffectX::CEffectX(const int nPriority) :CObjectX(nPriority)
 	m_nLife = 0;
 	m_fAddRadius = 0.0f;
 	m_fMinusAlpha = 0.0f;
-	m_bGravity = false;
+	m_fGravity = false;
+	m_bBound = false;
 	m_fRadius = 0.0f;
 }
 
@@ -133,7 +134,7 @@ CEffectX::~CEffectX()
 // Xエフェクトクラスの初期化処理
 //========================================================================
 HRESULT CEffectX::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 move, const float fSpeed, const bool bSpeedInertia,
-	const int nLife, const D3DXVECTOR3 scale, const float fAddRadius, const bool bGravity)
+	const int nLife, const D3DXVECTOR3 scale, const float fAddRadius, const float fGravity, const bool bBound)
 {
 	if (FAILED(CObjectX::Init(pos, DEFAULT_VECTOR3)))
 	{// Xエフェクトの初期化に失敗した場合
@@ -148,11 +149,12 @@ HRESULT CEffectX::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 move, const floa
 	m_bSpeedInertia = bSpeedInertia;
 	m_nLife = nLife;
 	m_fAddRadius = fAddRadius;
-	m_bGravity = bGravity;
+	m_fGravity = fGravity;
+	m_bBound = bBound;
 
 	// 向き/スケールを設定
 	SetRotation(D3DXVECTOR3(0.0f, (float)(rand() % 629 - 314) / 100.0f, 0.0f));
-	SetScale(scale * ((float)(rand() % 200 - 100) / 100.0f));
+	SetScale(scale * ((float)(rand() % 200) / 100.0f));
 
 	// 半径を計算
 	m_fRadiusDef = (GetVtxMax().y - GetVtxMin().y) / 2.0f;
@@ -191,19 +193,12 @@ void CEffectX::Update(void)
 	m_fRadius = scale.y * m_fRadiusDef;
 	m_fRadius = scale.z * m_fRadiusDef;
 
-	if (m_bGravity == true)
-	{// 重力あり
-		pos.y += m_move.y;
-		m_move.y += GRAVITY;
+	pos.y += m_move.y;
+	m_move.y += m_fGravity;
 
-		if (pos.y - m_fRadius < 0.0f)
-		{// 地面との当たり判定
-			m_move.y *= -0.9f;
-		}
-	}
-	else
-	{// 重力無し
-		pos.y += m_move.y * m_fSpeed;
+	if (pos.y - m_fRadius < 0.0f && m_bBound == true)
+	{// 地面との当たり判定
+		m_move.y *= -0.9f;
 	}
 
 	if (m_bSpeedInertia == true)

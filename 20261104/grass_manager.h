@@ -39,11 +39,20 @@ public:
 
 	bool CollisionAll(const D3DXVECTOR3 pos, const float fRadius);
 
+	void SetStartFlow(const D3DXVECTOR3 start, const D3DXVECTOR3 rot);
+	void Flow(void);
+
 	void Random(const int nValue);
 
 private:
-	std::vector<CGrass*> m_vpGrass;		// ‘
-	int m_nNumGrass;					// ‘‚Ì”
+	std::vector<CGrass*> m_vpGrass;			// ‘
+	int m_nNumGrass;						// ‘‚Ì”
+
+	std::vector<D3DXVECTOR2> m_vStart;		// ”g–ä‚ÌŠJnˆÊ’u
+	std::vector<D3DXVECTOR2> m_vNor;		// ”g–ä‚ÌwŒü«
+	std::vector<float> m_vfFlow;			// ”g–ä‚Ì’l
+	std::vector<bool> m_vbFinish;			// ”g–ä‚ªI‚í‚Á‚½‚©‚Ç‚¤‚©
+	int m_nNumFlow;							// ”g–ä‚Ì”
 };
 
 #endif

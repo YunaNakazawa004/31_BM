@@ -26,10 +26,10 @@ public:
 	static HRESULT Load(const char* pFilename);
 	static void Unload(void);
 	static CEffectX* Create(const char* pFilename, const D3DXVECTOR3 pos, const D3DXVECTOR3 move, const float fSpeed, const bool bSpeedInertia,
-		const int nLife, const D3DXVECTOR3 scale, const float fAddRadius, const bool bGravity);
+		const int nLife, const D3DXVECTOR3 scale, const float fAddRadius, const float fGravity, const bool bBound);
 
 	HRESULT Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 move, const float fSpeed, const bool bSpeedInertia,
-		const int nLife, const D3DXVECTOR3 scale, const float fAddRadius, const bool bGravity);
+		const int nLife, const D3DXVECTOR3 scale, const float fAddRadius, const float fGravity, const bool bBound);
 	void Uninit(void);
 	void Update(void);
 	void Draw(void);
@@ -42,7 +42,8 @@ private:
 	int m_nLife;				// 寿命
 	float m_fAddRadius;			// 半径の変更量
 	float m_fMinusAlpha;		// 透明度の変更量
-	bool m_bGravity;			// 重力の有無
+	float m_fGravity;			// 重力
+	bool m_bBound;				// 跳ね返るかどうか
 	float m_fRadiusDef;			// 規定の半径
 	float m_fRadius;			// 半径
 };

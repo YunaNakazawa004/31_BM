@@ -26,6 +26,18 @@
 class CGrass : public CObject
 {
 public:
+	// 草一本
+	typedef struct
+	{
+		CObjectX* pGrass;		// 草オブジェクト
+		std::vector<D3DXVECTOR3> vVtxPos;	// 頂点座標
+		std::vector<D3DXCOLOR> vVtxCol;		// 頂点カラー
+		int nNumVtx;						// 頂点数
+		float fShake;						// 常時揺れ
+		D3DXVECTOR3 rotShake;				// 常時揺れの向き
+		D3DXVECTOR3 rotColl;				// 当たり判定揺れの向き
+	}Grass;
+
 	CGrass(const int nPriority = PRIORITY_3);
 	~CGrass();
 
@@ -42,32 +54,27 @@ public:
 	D3DXVECTOR3 GetRotation(void) { return m_rot; }
 	D3DXMATRIX GetMatrix(void) { return m_mtxWorld; }
 	float GetRadius(void) { return m_fRadius; }
+	int GetNum(void) { return m_nNumGrass; }
+	Grass* GetGrass(int nIdx) { return m_vpGrass.at(nIdx); }
 
 	void SetColor(D3DXCOLOR col);
 	void SetColorWOAlpha(D3DXCOLOR col);
 	void SetColorGrass(const int nIdxGrass, D3DXCOLOR col);
 	void SetColorVtx(const int nIdxVtx, D3DXCOLOR col);
+	D3DXCOLOR GetColor(void) { return m_col; }
 
 	void SetUpdate(const bool bUpdate);
 
+	void Collision(const D3DXVECTOR3 pos);
+
 private:
 	HRESULT SetData(const char* pFilename);
-
-	// 草一本
-	typedef struct
-	{
-		CObjectX* pGrass;		// 草オブジェクト
-		std::vector<D3DXVECTOR3> vVtxPos;	// 頂点座標
-		std::vector<D3DXCOLOR> vVtxCol;		// 頂点カラー
-		int nNumVtx;						// 頂点数
-		float fShake;						// 常時揺れ
-		D3DXVECTOR3 rotShake;				// 常時揺れの向き
-	}Grass;
 
 	static int m_aIdxModel[NUM_GRASS];	// 草モデルのインデックス
 	D3DXVECTOR3 m_pos;			// 基準の位置
 	D3DXVECTOR3 m_rot;			// 向き
 	D3DXMATRIX m_mtxWorld;		// ワールドマトリックス
+	D3DXCOLOR m_col;			// 草の色
 	float m_fRadius;			// 半径
 	std::vector<Grass*> m_vpGrass;		// 草一本
 	int m_nNumGrass;			// 草の数

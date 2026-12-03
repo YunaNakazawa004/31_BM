@@ -293,11 +293,26 @@ void CBall::Update(void)
 	// 地面の高さを取得
 	fHeight = pMap->GetHeight(pos, polygonIdx);
 
-	//// 最も近い頂点を取得
-	//int nNearVtx = pMap->GetNearestVtx(pos, m_fRadius * 3.0f);
+	// 最も近い頂点を取得
+	int nNearVtx = pMap->GetNearestVtx(pos, polygonIdx);
 
-	//// 透明度を変える
-	//pMap->SetColor(nNearVtx, D3DXCOLOR(1.0f, 1.0f, 1.0f, 0.0f));
+	if (pMap->GetColor(nNearVtx).a > 0.0f)
+	{// 草地じゃないところ
+		// 透明度を変える
+		pMap->SetColor(nNearVtx, D3DXCOLOR(1.0f, 1.0f, 1.0f, 0.0f));
+
+		// パーティクル用
+		D3DXVECTOR3 nor;
+		nor.x = m_vecAxis.z;
+		nor.y = 2.0f;
+		nor.z = -m_vecAxis.x;
+		D3DXVec3Normalize(&nor, &nor);
+
+		CParticleX::Create("data\\MODEL\\leaf000.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 3, nor, D3DXVECTOR3(FULL_PI * 0.2f, FULL_PI * 1.0f, FULL_PI * 0.2f),
+			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 3.0f, true, 20.0f);
+		CParticleX::Create("data\\MODEL\\leaf001.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 2, nor, D3DXVECTOR3(FULL_PI * 0.2f, FULL_PI * 1.0f, FULL_PI * 0.2f),
+			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
+	}
 
 	if (pos.y - m_fRadius < fHeight)
 	{// 地面との当たり判定

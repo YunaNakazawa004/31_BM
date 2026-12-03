@@ -22,6 +22,7 @@
 #include "leaf.h"
 #include "map.h"
 #include "water.h"
+#include "grass_manager.h"
 
 //************************************************************************
 // マクロ定義
@@ -267,6 +268,12 @@ void CWind::Update(void)
 		// 鳥の位置/向きを設定
 		m_pBird->SetPosition(D3DXVECTOR3(pos.x, pos.y + 100.0f, pos.z));
 		m_pBird->SetRotation(rot);
+
+		if (m_nCounter % 100 == 0)
+		{// 一定間隔
+			// 風によって草を動かす
+			CManager::GetGrassManager()->SetStartFlow(pos, rot);
+		}
 	}
 
 	if (m_nCounter % 300 == 0)
@@ -277,11 +284,6 @@ void CWind::Update(void)
 
 		// 砂パーティクル
 		CSand::Create(posP, D3DXVECTOR3(sinf(m_rotDest.y), 0.0f, cosf(m_rotDest.y)), m_fStrength);
-
-		if (m_pBird != nullptr)
-		{// 鳥が生成されている
-			// 風によって草を動かす
-		}
 	}
 
 	// 軌跡を計算

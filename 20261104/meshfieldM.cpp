@@ -786,6 +786,69 @@ int CMeshFieldM::GetNearestVtx(const D3DXVECTOR3 pos, const float fRadius)
 }
 
 //========================================================================
+// 最も近い頂点番号を取得
+//========================================================================
+int CMeshFieldM::GetNearestVtx(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx)
+{
+	D3DXVECTOR2 block = GetBlock();
+	int nVtx = (int)polygonIdx.x + ((int)polygonIdx.y * ((int)block.x + 1));		// 現在位置の頂点
+	int nNearestIdx = -1;				// 一番近い頂点番号
+	float fNearestDist = 99999.9f;		// 一番近い距離
+	VERTEX_3D_MULTI* pVtx;
+
+	// 頂点バッファをロックし、頂点情報へのポインタを取得
+	GetVtxBuff()->Lock(0, 0, (void**)&pVtx, 0);
+
+	// 現在の頂点を確認する
+	D3DXVECTOR3 dist = pVtx[nVtx].pos - pos;
+	float fDist = D3DXVec3Length(&dist);
+
+	if (fDist < fNearestDist)
+	{// 求めた距離のほうが短い
+		fNearestDist = fDist;
+		nNearestIdx = nVtx;
+	}
+
+	// 隣の頂点を確認する
+	nVtx++;		
+	dist = pVtx[nVtx].pos - pos;
+	fDist = D3DXVec3Length(&dist);
+
+	if (fDist < fNearestDist)
+	{// 求めた距離のほうが短い
+		fNearestDist = fDist;
+		nNearestIdx = nVtx;
+	}
+	
+	// はじめの頂点からひとつ下の頂点を確認する
+	nVtx = (nVtx - 1) + (int)block.x + 1;
+	dist = pVtx[nVtx].pos - pos;
+	fDist = D3DXVec3Length(&dist);
+
+	if (fDist < fNearestDist)
+	{// 求めた距離のほうが短い
+		fNearestDist = fDist;
+		nNearestIdx = nVtx;
+	}
+	
+	// ひとつ下の頂点の隣の頂点を確認する
+	nVtx++;
+	dist = pVtx[nVtx].pos - pos;
+	fDist = D3DXVec3Length(&dist);
+
+	if (fDist < fNearestDist)
+	{// 求めた距離のほうが短い
+		fNearestDist = fDist;
+		nNearestIdx = nVtx;
+	}
+
+	// 頂点バッファをアンロックする
+	GetVtxBuff()->Unlock();
+
+	return nNearestIdx;
+}
+
+//========================================================================
 // 指定された頂点の位置を設定
 //========================================================================
 void CMeshFieldM::MoveVtx(const int nVtx, const D3DXVECTOR3 move, const float fRadius, const int terrain)
