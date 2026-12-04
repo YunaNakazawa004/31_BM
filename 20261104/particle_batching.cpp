@@ -216,7 +216,7 @@ void CParticleBatching::Update(void)
 	// Žõ–½‚ðŒ¸‚ç‚·
 	m_nLifeP--;
 
-	if (m_nLifeP < 0)
+	if (m_nLifeP <= 0)
 	{// Žõ–½‚ªs‚«‚½
 		// I—¹ˆ—
 		Uninit();

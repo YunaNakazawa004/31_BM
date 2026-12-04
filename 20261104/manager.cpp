@@ -29,6 +29,7 @@
 #include "ball.h"
 #include "ball_manager.h"
 #include "wind.h"
+#include "goal.h"
 #include "bird.h"
 #include "meshwallM.h"
 #include "wallMM.h"
@@ -66,6 +67,7 @@ CXModel* CManager::m_pXModel = nullptr;					// モデル管理のインスタンス
 CEffectBatching* CManager::m_pEffectBatching = nullptr;	// バッチ描画エフェクトのインスタンス
 CBallManager* CManager::m_pBallManager = nullptr;		// ボールマネージャーのインスタンス
 CWind* CManager::m_pWind = nullptr;						// 風のインスタンス
+CGoal* CManager::m_pGoal = nullptr;						// ゴールのインスタンス
 CLeaf* CManager::m_pLeaf = nullptr;						// 葉のインスタンス
 CMap* CManager::m_pMap = nullptr;						// マップのインスタンス
 CWater* CManager::m_pWater = nullptr;					// 水面のインスタンス
@@ -101,6 +103,7 @@ CManager::CManager()
 	m_pEffectBatching = nullptr;
 	m_pBallManager = nullptr;
 	m_pWind = nullptr;
+	m_pGoal = nullptr;
 	m_pLeaf = nullptr;
 	m_pMap = nullptr;
 	m_pWater = nullptr;
@@ -228,7 +231,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 			return E_FAIL;
 		}
 	}
-	
+
 	// タイム管理の生成
 	if (SUCCEEDED(CreateInstance(&m_pTimeManager)))
 	{// タイム管理の生成に成功
@@ -319,6 +322,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	CNumber::Load();
 	CWater::Load();
 	CGrass::Load();
+	CGoal::Load("data\\MODEL\\flower_white.x");
 	CLeaf::Load("data\\TEXTURE\\grass001mono.png");
 	CMap::Load("data\\TEXTURE\\grass.jpg", "data\\TEXTURE\\sand.jpg");
 
@@ -396,11 +400,24 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// 草の生成
 	if (m_pGrassManager == nullptr)
 	{// NULLチェック
-		m_pGrassManager = CGrassManager::Create(1000);
+		m_pGrassManager = CGrassManager::Create(1);
 
 		if (m_pGrassManager == nullptr)
 		{// NULLチェック
 			OutputDebugStringA("! ! ! 草の生成に失敗しました ! ! !\n");
+
+			return E_FAIL;
+		}
+	}
+
+	// ゴールの生成
+	if (m_pGoal == nullptr)
+	{// NULLチェック
+		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, -2000.0f));
+
+		if (m_pGoal == nullptr)
+		{// NULLチェック
+			OutputDebugStringA("! ! ! ゴールの生成に失敗しました ! ! !\n");
 
 			return E_FAIL;
 		}
@@ -424,6 +441,7 @@ void CManager::Uninit(void)
 	// オブジェクトのモデルを破棄
 	CGrass::Unload();
 	CWater::Unload();
+	CGoal::Unload();
 	CMap::Unload();
 	CLeaf::Unload();
 	CEffectX::Unload();
@@ -442,7 +460,7 @@ void CManager::Uninit(void)
 	{// NULLチェック
 		m_pGrassManager = nullptr;
 	}
-	
+
 	// 風の破棄
 	if (m_pWind != nullptr)
 	{// NULLチェック
@@ -536,7 +554,7 @@ void CManager::Uninit(void)
 		delete m_pFog;
 		m_pFog = nullptr;
 	}
-	
+
 	// タイム管理の破棄
 	if (m_pTimeManager != nullptr)
 	{// NULLチェック
@@ -546,7 +564,7 @@ void CManager::Uninit(void)
 		delete m_pTimeManager;
 		m_pTimeManager = nullptr;
 	}
-	
+
 	// ライトの破棄
 	if (m_pLight != nullptr)
 	{// NULLチェック
@@ -699,13 +717,13 @@ void CManager::Update(void)
 		// フォグの更新
 		m_pFog->Update();
 	}
-	
+
 	if (m_pTimeManager != nullptr)
 	{// NULLチェック
 		// タイム管理の更新
 		m_pTimeManager->Update();
 	}
-	
+
 	if (m_pLight != nullptr)
 	{// NULLチェック
 		// ライトの更新
@@ -741,7 +759,7 @@ void CManager::Update(void)
 				m_pRenderer->SwapWireFrame();
 			}
 		}
-		
+
 		if (m_pInputKeyboard->GetTrigger(DIK_F2) == true)
 		{// ワイヤーフレーム切り替え
 			if (m_pFog != nullptr)
@@ -803,6 +821,7 @@ void CManager::Reset(void)
 	m_pWater = nullptr;
 	m_pMap = nullptr;
 	m_pGrassManager = nullptr;
+	m_pGoal = nullptr;
 
 	// ポーズを解除
 	m_bPause = false;
@@ -865,6 +884,17 @@ void CManager::Reset(void)
 		if (m_pGrassManager == nullptr)
 		{// NULLチェック
 			OutputDebugStringA("! ! ! 草の生成に失敗しました ! ! !\n");
+		}
+	}
+
+	// ゴールの生成
+	if (m_pGoal == nullptr)
+	{// NULLチェック
+		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+
+		if (m_pGoal == nullptr)
+		{// NULLチェック
+			OutputDebugStringA("! ! ! ゴールの生成に失敗しました ! ! !\n");
 		}
 	}
 }

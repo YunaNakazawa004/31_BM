@@ -138,6 +138,17 @@ HRESULT CGrass::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	m_rot = rot;
 	m_fRadius = RADIUS;
 	m_col = DEFAULT_COLOR;
+	
+	for (int nCnt = 0; nCnt < m_nNumGrass; nCnt++)
+	{
+		m_vpGrass.at(nCnt)->pGrass = nullptr;
+		m_vpGrass.at(nCnt)->vVtxPos.clear();
+		m_vpGrass.at(nCnt)->vVtxCol.clear();
+		m_vpGrass.at(nCnt)->nNumVtx = 0;
+		m_vpGrass.at(nCnt)->fShake = 0.0f;
+		m_vpGrass.at(nCnt)->rotShake = DEFAULT_VECTOR3;
+		m_vpGrass.at(nCnt)->rotColl = DEFAULT_VECTOR3;
+	}
 
 	// マトリックスを計算
 	D3DXMATRIX mtxRot, mtxTrans;

@@ -1,0 +1,190 @@
+//========================================================================
+// 
+// ゴール [	goal.cpp ]
+// Author : Nakazawa Yuna
+// 
+//========================================================================
+#include "goal.h"
+
+#include "renderer.h"
+#include "MTrenderer.h"
+#include "manager.h"
+#include "input.h"
+#include "sound.h"
+#include "texture.h"
+#include "XModel.h"
+#include "debugproc.h"
+
+#include "camera.h"
+#include "map.h"
+#include "fog.h"
+#include "particleX.h"
+
+//************************************************************************
+// マクロ定義
+//************************************************************************
+#define RADIUS		(30.0f)			// 半径
+
+//************************************************************************
+// 静的メンバ変数宣言
+//************************************************************************
+int CGoal::m_nIdxModel = {};			// モデルのインデックス
+
+//========================================================================
+// モデルのロード処理
+//========================================================================
+HRESULT CGoal::Load(const char* pFilename)
+{
+	// ローカル変数宣言
+	CXModel* pXModel = CManager::GetXModel();			// モデル管理へのポインタ
+
+	// テクスチャの設定
+	m_nIdxModel = pXModel->Register(pFilename);
+
+	if (m_nIdxModel == -1)
+	{// モデルが設定できていない
+		OutputDebugStringA("! ! ! モデルの設定に失敗しました ! ! !\n");
+
+		return E_FAIL;
+	}
+
+	return S_OK;
+}
+
+//========================================================================
+// モデルのアンロード処理
+//========================================================================
+void CGoal::Unload(void)
+{
+	// モデルのインデックスを削除
+	memset(&m_nIdxModel, -1, sizeof m_nIdxModel);
+}
+
+//========================================================================
+// ゴールクラスの生成処理
+//========================================================================
+CGoal* CGoal::Create(const D3DXVECTOR3 pos)
+{
+#ifndef LIST
+	if (CObject::GetNumAll() >= MAX_OBJECT)
+	{// 最大数のオブジェクトが存在する
+		OutputDebugStringA("! ! ! オブジェクトの最大数に達しています ! ! !\n");
+
+		return nullptr;
+	}
+#endif
+
+	CGoal* pGoal = nullptr;
+
+	if (pGoal == nullptr)
+	{// NULLチェック
+		// ゴールの生成
+		pGoal = new CGoal;
+	}
+
+	if (pGoal != nullptr)
+	{// NULLチェック
+		// モデルファイル設定
+		pGoal->BindModel(m_nIdxModel);
+
+		// 初期化処理
+		if (FAILED(pGoal->Init(pos)))
+		{// もし失敗した場合
+			OutputDebugStringA("! ! ! ゴールの初期化に失敗しました ! ! !\n");
+
+			return nullptr;
+		}
+
+		// 種類を設定
+		pGoal->SetType(TYPE_GOAL);
+
+		return pGoal;
+	}
+
+	OutputDebugStringA("! ! ! ゴールの生成に失敗しました ! ! !\n");
+
+	return nullptr;
+}
+
+//========================================================================
+// ゴールクラスのコンストラクタ
+//========================================================================
+CGoal::CGoal(const int nPriority) :CObjectX(nPriority)
+{
+	// ゴールクラスの値をクリア
+	m_fRadius = 0.0f;
+	m_nCounter = 0;
+}
+
+//========================================================================
+// ゴールクラスのデストラクタ
+//========================================================================
+CGoal::~CGoal()
+{
+}
+
+//========================================================================
+// ゴールクラスの初期化処理
+//========================================================================
+HRESULT CGoal::Init(const D3DXVECTOR3 pos)
+{
+	// 初期化処理
+	CObjectX::Init(pos, DEFAULT_VECTOR3);
+
+	// ゴールの初期化
+	m_fRadius = RADIUS;
+	m_nCounter = 0;
+
+	// 位置を調整
+	HeightCalc();
+
+	return S_OK;
+}
+
+//========================================================================
+// ゴールクラスの終了処理
+//========================================================================
+void CGoal::Uninit(void)
+{
+	// 終了処理
+	CObjectX::Uninit();
+}
+
+//========================================================================
+// ゴールクラスの更新処理
+//========================================================================
+void CGoal::Update(void)
+{
+	// 周りの地面の色を変える
+	CManager::GetMap()->SetStartGrow(CManager::GetMap()->GetNearestVtx(GetPosition(), m_fRadius));
+}
+
+//========================================================================
+// ゴールクラスの描画処理
+//========================================================================
+void CGoal::Draw(void)
+{
+	// 描画処理
+	CObjectX::Draw();
+}
+
+//========================================================================
+// 当たり判定
+//========================================================================
+bool CGoal::Collision(const D3DXVECTOR3 pos, const float fRadius)
+{
+	D3DXVECTOR3 dist = GetPosition() - pos;
+	float fDist = D3DXVec3Length(&dist);
+
+	if (fDist < fRadius + m_fRadius)
+	{// 近い
+		CParticleX::Create("data\\MODEL\\leaf000.x", GetPosition(), 1, 3, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
+			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
+		CParticleX::Create("data\\MODEL\\leaf001.x", GetPosition(), 1, 2, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
+			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
+	
+		return true;
+	}
+
+	return false;
+}

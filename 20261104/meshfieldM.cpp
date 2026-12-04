@@ -790,6 +790,11 @@ int CMeshFieldM::GetNearestVtx(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonI
 	float fNearestDist = 99999.9f;		// 一番近い距離
 	VERTEX_3D_MULTI* pVtx;
 
+	if (nVtx < 0 || nVtx >= m_nNumVtx)
+	{// 範囲外
+		return -1;
+	}
+
 	// 頂点バッファをロックし、頂点情報へのポインタを取得
 	GetVtxBuff()->Lock(0, 0, (void**)&pVtx, 0);
 

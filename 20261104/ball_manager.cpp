@@ -18,7 +18,9 @@
 #include "camera.h"
 #include "ball.h"
 #include "wind.h"
+#include "goal.h"
 #include "map_object.h"
+#include "particleX.h"
 
 //************************************************************************
 // マクロ定義
@@ -151,6 +153,26 @@ void CBallManager::Update(void)
 
 		for (int nCntBall = 0; nCntBall < m_nNumBall; nCntBall++)
 		{
+			// ゴールとの当たり判定
+			if (CManager::GetGoal()->Collision(m_vpBall.at(nCntBall)->GetPosition(), m_fRadius) == true)
+			{// ゴールした
+				// パーティクル
+				CParticleX::Create("data\\MODEL\\leaf000.x", GetPosition(), 1, 3, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
+					D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
+				CParticleX::Create("data\\MODEL\\leaf001.x", GetPosition(), 1, 2, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
+					D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
+
+				// 終了処理
+				m_vpBall.at(nCntBall)->Uninit();
+
+				m_vpBall.erase(m_vpBall.begin() + nCntBall);
+				m_nNumBall--;
+
+				nCntBall--;
+
+				continue;
+			}
+
 			if (m_vpBall.at(nCntBall)->GetState() == CBall::STATE_REFLECT)
 			{// 反射状態ならスキップ
 				continue;
@@ -162,6 +184,14 @@ void CBallManager::Update(void)
 			// 左右の風の影響
 			m_pWindLeft->WindAffect(m_vpBall.at(nCntBall));
 			m_pWindRight->WindAffect(m_vpBall.at(nCntBall));
+		}
+
+		// 2つの風の中心座標
+		m_pos = (m_pWindLeft->GetPosition() + m_pWindRight->GetPosition()) * 0.5f;
+
+		if (m_nNumBall <= 0)
+		{// 球がなくなった
+			return;
 		}
 
 		int nCntColl = 0;		// 当たり判定が完了した数
@@ -277,9 +307,6 @@ void CBallManager::Update(void)
 			nCntColl++;		// ぶつかってないならカウントアップ
 
 		} while (nCntColl < m_nNumBall);
-
-		// 2つの風の中心座標
-		m_pos = (m_pWindLeft->GetPosition() + m_pWindRight->GetPosition()) * 0.5f;
 	}
 }
 

@@ -29,6 +29,7 @@ CTimeManager::CTimeManager()
 	// ’l‚ÌƒNƒŠƒA
 	m_nTime = 0;
 	m_nTimeCount = 0;
+	m_CurrentTime = TIME_MORNING;
 	memset(&m_aTime[0], 0, sizeof m_aTime);
 }
 

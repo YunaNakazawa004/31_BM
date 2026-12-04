@@ -174,15 +174,6 @@ void CRenderer::Draw(void)
 		// UI以外のオブジェクトの描画
 		CObject::DrawWOUI();
 
-		// 葉
-		CLeaf* pLeaf = CManager::GetLeaf();
-
-		if (pLeaf != nullptr)
-		{// NULLチェック
-			// 葉の描画
-			pLeaf->Draw();
-		}
-
 		// フォグを無効にする
 		m_pD3DDevice->SetRenderState(D3DRS_FOGENABLE, FALSE);
 

@@ -28,6 +28,7 @@
 #include "shadowSt.h"
 #include "map_object.h"
 #include "leaf.h"
+#include "goal.h"
 #include "map.h"
 #include "fog.h"
 #include "grass_manager.h"
@@ -296,22 +297,25 @@ void CBall::Update(void)
 	// 最も近い頂点を取得
 	int nNearVtx = pMap->GetNearestVtx(pos, polygonIdx);
 
-	if (pMap->GetColor(nNearVtx).a == 1.0f)
-	{// 草地じゃないところ
-		// 波紋を起こす
-		pMap->SetStartGrow(nNearVtx);
+	if (nNearVtx >= 0)
+	{// 範囲内の数値
+		if (pMap->GetColor(nNearVtx).a == 1.0f)
+		{// 草地じゃないところ
+			// 波紋を起こす
+			pMap->SetStartGrow(nNearVtx);
 
-		// パーティクル用
-		D3DXVECTOR3 nor;
-		nor.x = m_vecAxis.z;
-		nor.y = 2.0f;
-		nor.z = -m_vecAxis.x;
-		D3DXVec3Normalize(&nor, &nor);
+			// パーティクル用
+			D3DXVECTOR3 nor;
+			nor.x = m_vecAxis.z;
+			nor.y = 2.0f;
+			nor.z = -m_vecAxis.x;
+			D3DXVec3Normalize(&nor, &nor);
 
-		CParticleX::Create("data\\MODEL\\leaf000.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 3, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
-		CParticleX::Create("data\\MODEL\\leaf001.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 2, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
+			CParticleX::Create("data\\MODEL\\leaf000.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 3, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
+				D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
+			CParticleX::Create("data\\MODEL\\leaf001.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 2, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
+				D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
+		}
 	}
 
 	if (pos.y - m_fRadius < fHeight)
@@ -339,10 +343,10 @@ void CBall::Update(void)
 		CManager::GetMTRenderer()->SetMultiRendering(false);
 	}
 
-//#ifndef _DEBUG
+#ifndef _DEBUG
 	// 草との当たり判定
 	CManager::GetGrassManager()->CollisionAll(pos, m_fRadius);
-//#endif
+#endif
 
 	// 移動制限
 	if (pos.x + m_fRadius > CManager::GetLimit().x + CManager::GetCenter().x)
@@ -626,19 +630,19 @@ void CBall::SubControll(void)
 	{
 		CParticleX::Create("data\\MODEL\\earth000.x", D3DXVECTOR3(0.0f, 20.0f, 0.0f), 1, 20,
 			D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(D3DX_PI * 2.0f, D3DX_PI * 0.5f, D3DX_PI * 2.0f),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_BOUND, true, 200, 2.0f, true, m_fRadius);
+			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_BOUND, -0.03f, 200, 2.0f, true, m_fRadius);
 	}
 	else if (pInputKeyboard->GetTrigger(DIK_NUMPAD1) == true)
 	{
 		CParticleX::Create("data\\MODEL\\car000.x", D3DXVECTOR3(0.0f, 20.0f, 0.0f), 1, 20,
 			D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(D3DX_PI * 2.0f, D3DX_PI * 0.5f, D3DX_PI * 2.0f),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_BOUND, true, 200, 2.0f, true, m_fRadius);
+			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_BOUND, -0.03f, 200, 2.0f, true, m_fRadius);
 	}
 	else if (pInputKeyboard->GetTrigger(DIK_NUMPAD2) == true)
 	{
 		CParticleX::Create("data\\MODEL\\balloon_Mickey.x", D3DXVECTOR3(0.0f, 20.0f, 0.0f), 1, 20,
 			D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(D3DX_PI * 2.0f, D3DX_PI * 0.5f, D3DX_PI * 2.0f),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_BOUND, true, 200, 2.0f, true, m_fRadius);
+			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_BOUND, -0.03f, 200, 2.0f, true, m_fRadius);
 	}
 
 	if (pInputKeyboard->GetTrigger(DIK_NUMPAD3) == true)

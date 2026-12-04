@@ -103,6 +103,10 @@ HRESULT CGrassManager::Init(const int nValue)
 	// 草マネージャークラスの値を初期化
 	m_vpGrass.clear();
 	m_nNumGrass = 0;
+	m_vStart.clear();
+	m_vNor.clear();
+	m_vfFlow.clear();
+	m_vbFinish.clear();
 	m_nNumFlow = 0;
 
 	// ランダム生成
@@ -134,6 +138,7 @@ void CGrassManager::Update(void)
 //========================================================================
 void CGrassManager::Draw(void)
 {
+	return;
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
 	
@@ -215,6 +220,15 @@ bool CGrassManager::CollisionAll(const D3DXVECTOR3 pos, const float fRadius)
 //========================================================================
 void CGrassManager::SetStartFlow(const D3DXVECTOR3 start, const D3DXVECTOR3 rot)
 {
+	// 設定されていない値なら設定する
+	for (int nCnt = 0; nCnt < m_nNumFlow; nCnt++)
+	{
+		if (m_vStart.at(nCnt).x == start.x && m_vStart.at(nCnt).y == start.y)
+		{// すでに使われている
+			return;
+		}
+	}
+
 	// スタート位置、向きを計算
 	D3DXVECTOR2 startXZ, nor;
 	startXZ.x = start.x;

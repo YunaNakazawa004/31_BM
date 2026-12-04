@@ -404,6 +404,9 @@ void CEffectBatching::Uninit(void)
 //========================================================================
 void CEffectBatching::Update(void)
 {
+	CDebugProc* pDebug = CManager::GetDebugProc();
+	pDebug->Print("エフェクトの数 : %d\n", m_nNumUse);
+
 	for (int nCntEffect = 0; nCntEffect < m_nNumUse; nCntEffect++)
 	{
 		// 位置を更新
@@ -481,6 +484,11 @@ void CEffectBatching::Update(void)
 //========================================================================
 void CEffectBatching::Draw(void)
 {
+	if (m_nNumUse <= 0)
+	{// 使ってない
+		return;
+	}
+
 	// ローカル変数宣言
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();			// デバイスへのポインタ
@@ -532,10 +540,10 @@ void CEffectBatching::Draw(void)
 		pVtx[3].pos = D3DXVECTOR3(m_vfRadius.at(nCntEffect), -m_vfRadius.at(nCntEffect), 0.0f);
 
 		// 頂点座標の設定
-		pVtx[0].pos = *D3DXVec3TransformCoord(&pVtx[0].pos, &pVtx[0].pos, &m_vMtxWorld.at(nCntEffect));
-		pVtx[1].pos = *D3DXVec3TransformCoord(&pVtx[1].pos, &pVtx[1].pos, &m_vMtxWorld.at(nCntEffect));
-		pVtx[2].pos = *D3DXVec3TransformCoord(&pVtx[2].pos, &pVtx[2].pos, &m_vMtxWorld.at(nCntEffect));
-		pVtx[3].pos = *D3DXVec3TransformCoord(&pVtx[3].pos, &pVtx[3].pos, &m_vMtxWorld.at(nCntEffect));
+		D3DXVec3TransformCoord(&pVtx[0].pos, &pVtx[0].pos, &m_vMtxWorld.at(nCntEffect));
+		D3DXVec3TransformCoord(&pVtx[1].pos, &pVtx[1].pos, &m_vMtxWorld.at(nCntEffect));
+		D3DXVec3TransformCoord(&pVtx[2].pos, &pVtx[2].pos, &m_vMtxWorld.at(nCntEffect));
+		D3DXVec3TransformCoord(&pVtx[3].pos, &pVtx[3].pos, &m_vMtxWorld.at(nCntEffect));
 
 		// 頂点カラーの設定
 		pVtx[0].col = m_vCol.at(nCntEffect);
@@ -551,6 +559,11 @@ void CEffectBatching::Draw(void)
 
 	// 頂点バッファをアンロック
 	m_pVtxBuff->Unlock();
+
+	if (nNumEffect <= 0)
+	{// 使ってない
+		return;
+	}
 
 	// ライティングオフ
 	pDevice->SetRenderState(D3DRS_LIGHTING, FALSE);
@@ -615,6 +628,11 @@ void CEffectBatching::Draw(void)
 //========================================================================
 void CEffectBatching::DrawNormal(void)
 {
+	if (m_nNumUse <= 0)
+	{// 使ってない
+		return;
+	}
+
 	// ローカル変数宣言
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();			// デバイスへのポインタ
@@ -630,7 +648,7 @@ void CEffectBatching::DrawNormal(void)
 	pDevice->GetTransform(D3DTS_VIEW, &mtxView);
 
 	// 頂点バッファをロックし、頂点情報へのポインタを取得
-	m_pVtxBuff->Lock(0, 0, (void**)&pVtx, 0);
+	m_pVtxBuffNormal->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntEffect = 0; nCntEffect < m_nNumUse; nCntEffect++)
 	{
@@ -666,10 +684,10 @@ void CEffectBatching::DrawNormal(void)
 		pVtx[3].pos = D3DXVECTOR3(m_vfRadius.at(nCntEffect), -m_vfRadius.at(nCntEffect), 0.0f);
 
 		// 頂点座標の設定
-		pVtx[0].pos = *D3DXVec3TransformCoord(&pVtx[0].pos, &pVtx[0].pos, &m_vMtxWorld.at(nCntEffect));
-		pVtx[1].pos = *D3DXVec3TransformCoord(&pVtx[1].pos, &pVtx[1].pos, &m_vMtxWorld.at(nCntEffect));
-		pVtx[2].pos = *D3DXVec3TransformCoord(&pVtx[2].pos, &pVtx[2].pos, &m_vMtxWorld.at(nCntEffect));
-		pVtx[3].pos = *D3DXVec3TransformCoord(&pVtx[3].pos, &pVtx[3].pos, &m_vMtxWorld.at(nCntEffect));
+		D3DXVec3TransformCoord(&pVtx[0].pos, &pVtx[0].pos, &m_vMtxWorld.at(nCntEffect));
+		D3DXVec3TransformCoord(&pVtx[1].pos, &pVtx[1].pos, &m_vMtxWorld.at(nCntEffect));
+		D3DXVec3TransformCoord(&pVtx[2].pos, &pVtx[2].pos, &m_vMtxWorld.at(nCntEffect));
+		D3DXVec3TransformCoord(&pVtx[3].pos, &pVtx[3].pos, &m_vMtxWorld.at(nCntEffect));
 
 		// 頂点カラーの設定
 		pVtx[0].col = m_vCol.at(nCntEffect);
@@ -684,7 +702,12 @@ void CEffectBatching::DrawNormal(void)
 	}
 
 	// 頂点バッファをアンロック
-	m_pVtxBuff->Unlock();
+	m_pVtxBuffNormal->Unlock();
+
+	if (nNumEffect <= 0)
+	{// 使ってない
+		return;
+	}
 
 	// ライティングオフ
 	pDevice->SetRenderState(D3DRS_LIGHTING, FALSE);
@@ -705,10 +728,10 @@ void CEffectBatching::DrawNormal(void)
 	pDevice->SetTransform(D3DTS_WORLD, &mtx);
 
 	// 頂点バッファをデータストリームに設定
-	pDevice->SetStreamSource(0, m_pVtxBuff, 0, sizeof(VERTEX_3D));
+	pDevice->SetStreamSource(0, m_pVtxBuffNormal, 0, sizeof(VERTEX_3D));
 
 	// インデックスバッファをデータストリームに設定
-	pDevice->SetIndices(m_pIdxBuff);
+	pDevice->SetIndices(m_pIdxBuffNormal);
 
 	// 頂点フォーマットの設定
 	pDevice->SetFVF(FVF_VERTEX_3D);
@@ -744,6 +767,11 @@ void CEffectBatching::DrawNormal(void)
 //========================================================================
 void CEffectBatching::DrawShadow(void)
 {
+	if (m_nNumUseShadow <= 0)
+	{// 使ってない
+		return;
+	}
+
 	// ローカル変数宣言
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();			// デバイスへのポインタ

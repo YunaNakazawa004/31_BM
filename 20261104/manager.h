@@ -36,6 +36,7 @@ class CXModel;
 class CEffectBatching;
 class CBallManager;
 class CWind;
+class CGoal;
 class CLeaf;
 class CMap;
 class CWater;
@@ -73,6 +74,7 @@ public:
 	static CEffectBatching* GetEffectBatching(void) { return m_pEffectBatching; }
 	static CBallManager* GetBallManager(void) { return m_pBallManager; }
 	static CWind* GetWind(void) { return m_pWind; }
+	static CGoal* GetGoal(void) { return m_pGoal; }
 	static CLeaf* GetLeaf(void) { return m_pLeaf; }
 	static CMap* GetMap(void) { return m_pMap; }
 	static CWater* GetWater(void) { return m_pWater; }
@@ -114,6 +116,7 @@ private:
 	static CEffectBatching* m_pEffectBatching;		// バッチ描画エフェクトのインスタンス
 	static CBallManager* m_pBallManager;			// ボールマネージャーのインスタンス
 	static CWind* m_pWind;							// 風のインスタンス
+	static CGoal* m_pGoal;							// ゴールのインスタンス
 	static CLeaf* m_pLeaf;							// 葉のインスタンス
 	static CMap* m_pMap;							// マップのインスタンス
 	static CWater* m_pWater;						// 水面のインスタンス

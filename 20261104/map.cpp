@@ -258,7 +258,7 @@ void CMap::Grow(void)
 			dist.y = posVtx.z - pVtx[m_vnStart.at(nCntStart)].pos.z;
 			float fLength = D3DXVec2Length(&dist);
 
-			if (fLength > 100.0f)
+			if (fLength > 120.0f)
 			{// ‰“‚·‚¬‚é
 				continue;
 			}

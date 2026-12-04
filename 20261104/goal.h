@@ -1,0 +1,49 @@
+//========================================================================
+// 
+// ゴールヘッダー [	goal.h ]
+// Author : Nakazawa Yuna
+// 
+//========================================================================
+#ifndef _GOAL_H_		// このマクロ定義がされていなかったら
+#define _GOAL_H_		// 2重インクルード防止のマクロを定義する
+
+#include "main.h"
+#include "object.h"
+#include "objectX.h"
+
+//************************************************************************
+// 前方宣言
+//************************************************************************
+
+//************************************************************************
+// マクロ定義
+//************************************************************************
+
+//************************************************************************
+// ゴールクラス
+//************************************************************************
+class CGoal : public CObjectX
+{
+public:
+	CGoal(const int nPriority = PRIORITY_3);
+	~CGoal();
+
+	static HRESULT Load(const char* pFilename);
+	static void Unload(void);
+	static CGoal* Create(const D3DXVECTOR3 pos);
+	HRESULT Init(const D3DXVECTOR3 pos);
+	void Uninit(void);
+	void Update(void);
+	void Draw(void);
+
+	float GetRadius(void) { return m_fRadius; }
+
+	bool Collision(const D3DXVECTOR3 pos, const float fRadius);
+
+private:
+	static int m_nIdxModel;		// モデルのインデックス
+	float m_fRadius;			// 半径
+	int m_nCounter;				// 汎用カウンター
+};
+
+#endif
