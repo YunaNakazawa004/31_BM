@@ -64,7 +64,7 @@ HRESULT CDebugProc::Init(void)
 #ifdef _DEBUG
 	m_bDebug = true;
 #else
-	m_bDebug = false;
+	m_bDebug = true;
 #endif
 
 	return S_OK;

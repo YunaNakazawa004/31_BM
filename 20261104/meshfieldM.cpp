@@ -212,9 +212,6 @@ void CMeshFieldM::Draw(void)
 	CTexture* pTexture = CManager::GetTexture();			// テクスチャへのポインタ
 	D3DXVECTOR2 block = GetBlock();
 
-	// 頂点法線正規化をオン
-	pDevice->SetRenderState(D3DRS_NORMALIZENORMALS, TRUE);
-
 	// マトリックスを計算
 	CMesh::Draw();
 
@@ -237,9 +234,6 @@ void CMeshFieldM::Draw(void)
 
 	// テクスチャステージステートの設定
 	pDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-
-	// 頂点法線正規化をオフ
-	pDevice->SetRenderState(D3DRS_NORMALIZENORMALS, FALSE);
 }
 
 //========================================================================

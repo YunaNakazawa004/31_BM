@@ -17,6 +17,9 @@
 //************************************************************************
 // マクロ定義
 //************************************************************************
+#define FLOW_RADIUS			(0.04f)				// 波紋の半径
+#define FLOW_DEPTH			(1.0f)				// 波紋の深さ
+#define FLOW_SPEED			(0.3f)				// 波紋の速さ
 
 //************************************************************************
 // 静的メンバ変数宣言
@@ -106,6 +109,10 @@ CMap* CMap::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const D3DXVECTO
 CMap::CMap(const int nPriority) : CMeshFieldM(nPriority)
 {
 	// マップクラスの値をクリア
+	m_vnStart.clear();
+	m_vfGrow.clear();
+	m_vbFinish.clear();
+	m_nNumGrow = 0;
 }
 
 //========================================================================
@@ -126,8 +133,11 @@ HRESULT CMap::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const D3DXVECTO
 	// マップ読み込み
 	ReadData("data\\map.bin");
 
-	// 法線設定
-	SetNor();
+	// 値を初期化
+	m_vnStart.clear();
+	m_vfGrow.clear();
+	m_vbFinish.clear();
+	m_nNumGrow = 0;
 
 	return S_OK;
 }
@@ -146,6 +156,8 @@ void CMap::Uninit(void)
 //========================================================================
 void CMap::Update(void)
 {
+	// 波紋
+	Grow();
 }
 
 //========================================================================
@@ -178,4 +190,152 @@ void CMap::Draw(void)
 	pDevice->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
 	pDevice->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
 	pDevice->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+}
+
+//========================================================================
+// 波紋のスタート位置を設定する
+//========================================================================
+void CMap::SetStartGrow(const int nIdx)
+{
+	// 設定されていない値なら設定する
+	for (int nCnt = 0; nCnt < m_nNumGrow; nCnt++)
+	{
+		if (m_vnStart.at(nCnt) == nIdx)
+		{// すでに使われている
+			return;
+		}
+	}
+
+	// 初期値を設定
+	m_vnStart.push_back(nIdx);
+	m_vfGrow.push_back(0.0f);
+	m_vbFinish.push_back(false);
+
+	m_nNumGrow++;
+}
+
+//========================================================================
+// 波紋処理
+//========================================================================
+void CMap::Grow(void)
+{
+	if (m_nNumGrow <= 0)
+	{// 波紋が立ってない
+		return;
+	}
+
+	// 最も遠い頂点
+	float* pLongest = new float[m_nNumGrow];
+	int* pLongestLeaf = new int[m_nNumGrow];
+
+	// 初期化
+	for (int nCntStart = 0; nCntStart < m_nNumGrow; nCntStart++)
+	{
+		pLongest[nCntStart] = 0.0f;
+		pLongestLeaf[nCntStart] = -1;
+	}
+
+	VERTEX_3D_MULTI* pVtx;					// 頂点情報へのポインタ
+
+	// 頂点バッファをロックし、頂点情報へのポインタを取得
+	GetVtxBuff()->Lock(0, 0, (void**)&pVtx, 0);
+
+	for (int nCntVtx = 0; nCntVtx < GetNumVtx(); nCntVtx++)
+	{
+		// 現在位置
+		D3DXVECTOR3 posVtx = pVtx[nCntVtx].pos;
+		D3DXCOLOR colVtx = pVtx[nCntVtx].col;
+		D3DXVECTOR3 rotDest = DEFAULT_VECTOR3;
+
+		D3DXVECTOR2 dist;		// 距離
+		D3DXVECTOR2 distNor = DEFAULT_VECTOR2;
+		float fAverage = 0.0f;
+
+		for (int nCntStart = 0; nCntStart < m_nNumGrow; nCntStart++)
+		{
+			// 距離の計算
+			dist.x = posVtx.x - pVtx[m_vnStart.at(nCntStart)].pos.x;
+			dist.y = posVtx.z - pVtx[m_vnStart.at(nCntStart)].pos.z;
+			float fLength = D3DXVec2Length(&dist);
+
+			if (fLength > 100.0f)
+			{// 遠すぎる
+				continue;
+			}
+
+			if (pLongest[nCntStart] < fLength)
+			{// 最も遠い距離を更新
+				pLongest[nCntStart] = fLength;
+				pLongestLeaf[nCntStart] = nCntVtx;
+			}
+
+			// 距離に応じた波紋の深さ
+			float fFlowCorrect = (m_vfGrow.at(nCntStart) - (FLOW_RADIUS * fLength));
+
+			if (fFlowCorrect < 0.0f)
+			{// 下限
+				fFlowCorrect = 0.0f;
+			}
+
+			if (fFlowCorrect >= D3DX_PI)
+			{// 一周分
+				fFlowCorrect = D3DX_PI;
+
+				if (pLongestLeaf[nCntStart] == nCntVtx)
+				{// 最も遠い頂点が一周した
+					m_vbFinish.at(nCntStart) = true;
+				}
+			}
+
+			fAverage += fFlowCorrect;		// 平均を取るために加算
+		}
+
+		// 変更値を計算
+		float fChange = cosf(fAverage / (float)m_nNumGrow) * FLOW_DEPTH;
+
+		// 値を調整
+		fChange -= 1.0f;
+		fChange *= 0.5f;
+
+		// 透明度を変更
+		colVtx.a += fChange;
+
+		// 色を設定
+		pVtx[nCntVtx].col = colVtx;
+	}
+
+	// 頂点バッファをアンロックする
+	GetVtxBuff()->Unlock();
+
+	for (int nCntStart = 0; nCntStart < m_nNumGrow; nCntStart++)
+	{
+		m_vfGrow.at(nCntStart) += FLOW_SPEED;
+	}
+
+	if (pLongest != nullptr)
+	{// NULLチェック
+		delete[] pLongest;
+		pLongest = nullptr;
+	}
+
+	if (pLongestLeaf != nullptr)
+	{// NULLチェック
+		delete[] pLongestLeaf;
+		pLongestLeaf = nullptr;
+	}
+
+	for (int nCntStart = 0; nCntStart < m_nNumGrow; nCntStart++)
+	{
+		if (m_vbFinish.at(nCntStart) == true)
+		{// 終了している場合
+			m_vnStart.erase(m_vnStart.begin() + nCntStart);
+			m_vfGrow.erase(m_vfGrow.begin() + nCntStart);
+			m_vbFinish.erase(m_vbFinish.begin() + nCntStart);
+
+			m_nNumGrow--;
+
+			// はじめからもう一度確認
+			nCntStart = 0;
+		}
+	}
 }

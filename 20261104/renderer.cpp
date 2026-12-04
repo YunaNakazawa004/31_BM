@@ -197,7 +197,6 @@ void CRenderer::Draw(void)
 
 		if (pEffectBatching != nullptr)
 		{// NULLチェック
-
 			// バッチ描画影エフェクトの描画
 			pEffectBatching->DrawShadow();
 			

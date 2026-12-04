@@ -10,6 +10,8 @@
 #include "main.h"
 #include "meshfieldM.h"
 
+#include <vector>
+
 //************************************************************************
 // マクロ定義
 //************************************************************************
@@ -39,8 +41,15 @@ public:
 	void Update(void);
 	void Draw(void);
 
+	void SetStartGrow(const int nIdx);
+	void Grow(void);
+
 private:
 	static int m_aIdxTexture[TYPE_MAX];	// テクスチャのインデックス
+	std::vector<int> m_vnStart;		// 波紋の始まりの頂点インデックス
+	std::vector<float> m_vfGrow;	// 波紋の値
+	std::vector<bool> m_vbFinish;	// 波紋が終了したかどうか
+	int m_nNumGrow;					// 波紋の数
 };
 
 #endif
