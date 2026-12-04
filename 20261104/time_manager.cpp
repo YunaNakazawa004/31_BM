@@ -18,8 +18,8 @@
 // マクロ定義
 //************************************************************************
 #define MORNING		(-2.62f)		// 朝のライトの傾き
-#define NOON		(-1.39f)		// 昼のライトの傾き
-#define AFTERNOON	(-0.43f)		// 夕方のライトの傾き
+#define NOON		(-1.07f)		// 昼のライトの傾き
+#define AFTERNOON	(-0.84f)		// 夕方のライトの傾き
 
 //========================================================================
 // タイム管理クラスのコンストラクタ
@@ -57,11 +57,12 @@ HRESULT CTimeManager::Init(void)
 	m_aTime[1].col = D3DXCOLOR(0.6734f, 0.8409f, 0.9269f, 1.0f);
 
 	m_aTime[2].fRotV = AFTERNOON;
-	m_aTime[2].col = D3DXCOLOR(0.8504f, 0.3736f, 0.1613f, 1.0f);
+	m_aTime[2].col = D3DXCOLOR(0.8567f, 0.4143f, 0.1646f, 1.0f);
 
 	// ライトの位置を設定
 	CManager::GetLight()->SetRotV(MORNING);
 	CManager::GetLight()->SetColor(D3DXCOLOR(0.6429f, 0.6056f, 0.7309f, 1.0f));
+	CManager::GetRenderer()->SetColor(D3DXCOLOR(0.6429f, 0.6056f, 0.7309f, 1.0f));
 
 	return S_OK;
 }
@@ -82,6 +83,7 @@ void CTimeManager::Update(void)
 	CInputKeyboard* pInputKeyboard = CManager::GetInputKeyboard();		// キーボード入力の取得
 	CDebugProc* pDebug = CManager::GetDebugProc();
 	CLight* pLight = CManager::GetLight();
+	CRenderer* pRenderer = CManager::GetRenderer();
 	D3DXCOLOR col = pLight->GetColor();
 	float fRotV = pLight->GetRotV();
 
@@ -103,6 +105,7 @@ void CTimeManager::Update(void)
 	// 傾き/色を設定
 	pLight->SetRotV(fRotV);
 	pLight->SetColor(col);
+	pRenderer->SetColor(col);
 }
 
 //========================================================================

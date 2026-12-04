@@ -27,9 +27,13 @@ public:
 
 	void SwapWireFrame(void);
 
+	void SetColor(D3DXCOLOR col) { m_col = col; }
+	D3DXCOLOR GetColor(void) { return m_col; }
+
 private:
 	LPDIRECT3D9 m_pD3D;							// Direct3Dオブジェクトへのポインタ
 	LPDIRECT3DDEVICE9 m_pD3DDevice;				// Direct3Dデバイスへのポインタ
+	D3DXCOLOR m_col;							// 色
 };
 
 #endif
