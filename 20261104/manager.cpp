@@ -43,6 +43,7 @@
 #include "grass.h"
 #include "grass_manager.h"
 #include "time_manager.h"
+#include "stage_manager.h"
 
 #include "effect2D.h"
 #include "effect3D.h"
@@ -74,6 +75,7 @@ CWater* CManager::m_pWater = nullptr;					// 水面のインスタンス
 CMapObject* CManager::m_pMapObject = nullptr;			// 配置オブジェクトのインスタンス
 CGrassManager* CManager::m_pGrassManager = nullptr;		// 草のインスタンス
 CTimeManager* CManager::m_pTimeManager = nullptr;		// タイム管理のインスタンス
+CStageManager* CManager::m_pStageManager = nullptr;		// ステージ管理のインスタンス
 CTcpClient* CManager::m_pTcpClient = nullptr;			// TCP送受信のインスタンス
 int CManager::m_nCountFPS = 0;							// FPSカウンター
 bool CManager::m_bPause = false;						// ポーズするかしないか
@@ -110,6 +112,7 @@ CManager::CManager()
 	m_pMapObject = nullptr;
 	m_pGrassManager = nullptr;
 	m_pTimeManager = nullptr;
+	m_pStageManager = nullptr;
 	m_pTcpClient = nullptr;
 	m_nCountFPS = 0;
 	m_bPause = false;
@@ -322,6 +325,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	CNumber::Load();
 	CWater::Load();
 	CGrass::Load();
+	CStageManager::Load();
 	CGoal::Load("data\\MODEL\\flower_white.x");
 	CLeaf::Load("data\\TEXTURE\\grass001mono.png");
 	CMap::Load("data\\TEXTURE\\grass.jpg", "data\\TEXTURE\\sand.jpg");
@@ -334,19 +338,6 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 		if (m_pEffectBatching == nullptr)
 		{// NULLチェック
 			OutputDebugStringA("! ! ! バッチ描画エフェクトの生成に失敗しました ! ! !\n");
-
-			return E_FAIL;
-		}
-	}
-
-	// マップの生成
-	if (m_pMap == nullptr)
-	{// NULLチェック
-		m_pMap = CMap::Create(DEFAULT_VECTOR3, DEFAULT_VECTOR3, D3DXVECTOR2(50.0f, 50.0f), D3DXVECTOR2(100.0f, 100.0f));
-
-		if (m_pMap == nullptr)
-		{// NULLチェック
-			OutputDebugStringA("! ! ! マップの生成に失敗しました ! ! !\n");
 
 			return E_FAIL;
 		}
@@ -366,16 +357,15 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	}
 
 	// フィールドの生成
-	CFile::SetObject("data\\object.txt", CObject::TYPE_FIELD);
+	m_pMap = dynamic_cast<CMap*>(CFile::SetObject("data\\object.txt", CObject::TYPE_FIELD));
 
-	// 風の生成
-	if (m_pWind == nullptr)
-	{// NULLチェック
-		m_pWind = dynamic_cast<CWind*>(CFile::SetObject("data\\object.txt", CObject::TYPE_WIND));
-
-		if (m_pWind == nullptr)
-		{// NULLチェック
-			OutputDebugStringA("! ! ! 風の生成に失敗しました ! ! !\n");
+	// ステージ管理の生成
+	if (SUCCEEDED(CreateInstance(&m_pStageManager)))
+	{// ステージ管理の生成に成功
+		// 初期化処理
+		if (FAILED(m_pStageManager->Init()))
+		{// 初期化処理が失敗した場合
+			OutputDebugStringA("! ! ! ステージ管理の初期化に失敗しました ! ! !\n");
 
 			return E_FAIL;
 		}
@@ -395,12 +385,15 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	}
 
 	// 配置オブジェクトの読み込み
-	CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
+	//CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
+
+	// ファイルから草を読み込み
+	CGrass::ReadData("data\\grass.txt");
 
 	// 草の生成
 	if (m_pGrassManager == nullptr)
 	{// NULLチェック
-		m_pGrassManager = CGrassManager::Create(1);
+		m_pGrassManager = CGrassManager::Create(10000);
 
 		if (m_pGrassManager == nullptr)
 		{// NULLチェック
@@ -413,7 +406,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// ゴールの生成
 	if (m_pGoal == nullptr)
 	{// NULLチェック
-		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, -2000.0f));
+		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, -3500.0f));
 
 		if (m_pGoal == nullptr)
 		{// NULLチェック
@@ -449,6 +442,7 @@ void CManager::Uninit(void)
 	CBall::Unload();
 
 	// オブジェクトのテクスチャを破棄
+	CStageManager::Unload();
 	CWallMM::Unload();
 	CNumber::Unload();
 	CEffectBatching::Unload();
@@ -553,6 +547,16 @@ void CManager::Uninit(void)
 
 		delete m_pFog;
 		m_pFog = nullptr;
+	}
+
+	// ステージ管理の破棄
+	if (m_pStageManager != nullptr)
+	{// NULLチェック
+		// 終了処理
+		m_pStageManager->Uninit();
+
+		delete m_pStageManager;
+		m_pStageManager = nullptr;
 	}
 
 	// タイム管理の破棄
@@ -663,6 +667,10 @@ void CManager::Update(void)
 		m_pDebugProc->Print("オブジェクトの総数 : %d\n", CObject::GetNumAll());
 
 		m_pDebugProc->Print("リセット [ BackSpace / BACK ]\n");
+
+		m_pDebugProc->Print("マップの中心 : %f %f %f\n", m_center.x, m_center.y, m_center.z);
+		m_pDebugProc->Print("マップの限界値 : X[ %f %f]  Z[ %f %f ]\n",
+			m_center.x + m_limit.x, m_center.x - m_limit.x, m_center.z + m_limit.y, m_center.z - m_limit.y);
 	}
 
 	if (m_bPause == false)
@@ -718,6 +726,12 @@ void CManager::Update(void)
 		m_pFog->Update();
 	}
 
+	if (m_pStageManager != nullptr)
+	{// NULLチェック
+		// ステージ管理の更新
+		m_pStageManager->Update();
+	}
+
 	if (m_pTimeManager != nullptr)
 	{// NULLチェック
 		// タイム管理の更新
@@ -761,7 +775,7 @@ void CManager::Update(void)
 		}
 
 		if (m_pInputKeyboard->GetTrigger(DIK_F2) == true)
-		{// ワイヤーフレーム切り替え
+		{// フォグ切り替え
 			if (m_pFog != nullptr)
 			{// NULLチェック
 				m_pFog->Swap();
@@ -815,6 +829,7 @@ void CManager::Reset(void)
 	m_pEffectBatching->Reset();
 	m_pMapObject->Reset();
 	m_pTimeManager->Reset();
+	m_pStageManager->Reset();
 
 	m_pBallManager = nullptr;
 	m_pWind = nullptr;
@@ -825,17 +840,6 @@ void CManager::Reset(void)
 
 	// ポーズを解除
 	m_bPause = false;
-
-	// マップの生成
-	if (m_pMap == nullptr)
-	{// NULLチェック
-		m_pMap = CMap::Create(DEFAULT_VECTOR3, DEFAULT_VECTOR3, D3DXVECTOR2(300.0f, 300.0f), D3DXVECTOR2(100.0f, 100.0f));
-
-		if (m_pMap == nullptr)
-		{// NULLチェック
-			OutputDebugStringA("! ! ! マップの生成に失敗しました ! ! !\n");
-		}
-	}
 
 	// 水面の生成
 	if (m_pWater == nullptr)
@@ -849,18 +853,7 @@ void CManager::Reset(void)
 	}
 
 	// フィールドの生成
-	CFile::SetObject("data\\object.txt", CObject::TYPE_FIELD);
-
-	// 風の生成
-	if (m_pWind == nullptr)
-	{// NULLチェック
-		m_pWind = dynamic_cast<CWind*>(CFile::SetObject("data\\object.txt", CObject::TYPE_WIND));
-
-		if (m_pWind == nullptr)
-		{// NULLチェック
-			OutputDebugStringA("! ! ! 風の生成に失敗しました ! ! !\n");
-		}
-	}
+	m_pMap = dynamic_cast<CMap*>(CFile::SetObject("data\\object.txt", CObject::TYPE_FIELD));
 
 	// ボールの生成
 	if (m_pBallManager == nullptr)
@@ -879,7 +872,7 @@ void CManager::Reset(void)
 	// 草の生成
 	if (m_pGrassManager == nullptr)
 	{// NULLチェック
-		m_pGrassManager = CGrassManager::Create(1000);
+		m_pGrassManager = CGrassManager::Create(5000);
 
 		if (m_pGrassManager == nullptr)
 		{// NULLチェック
@@ -890,7 +883,7 @@ void CManager::Reset(void)
 	// ゴールの生成
 	if (m_pGoal == nullptr)
 	{// NULLチェック
-		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, -3500.0f));
 
 		if (m_pGoal == nullptr)
 		{// NULLチェック

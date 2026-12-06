@@ -34,6 +34,7 @@ public:
 		std::vector<D3DXCOLOR> vVtxCol;		// 頂点カラー
 		int nNumVtx;						// 頂点数
 		float fShake;						// 常時揺れ
+		D3DXVECTOR3 rotOff;					// 向きのオフセット
 		D3DXVECTOR3 rotShake;				// 常時揺れの向き
 		D3DXVECTOR3 rotColl;				// 当たり判定揺れの向き
 	}Grass;
@@ -67,17 +68,20 @@ public:
 
 	void Collision(const D3DXVECTOR3 pos);
 
-private:
-	HRESULT SetData(const char* pFilename);
+	void SetData(void);
+	static HRESULT ReadData(const char* pFilename);
 
-	static int m_aIdxModel[NUM_GRASS];	// 草モデルのインデックス
+private:
+
+	static int m_aIdxModel[NUM_GRASS];		// 草モデルのインデックス
+	static std::vector<Grass*> m_vpInfo;	// 草情報
+	static int m_nNumGrass;					// 一個あたりの草の数
 	D3DXVECTOR3 m_pos;			// 基準の位置
 	D3DXVECTOR3 m_rot;			// 向き
 	D3DXMATRIX m_mtxWorld;		// ワールドマトリックス
 	D3DXCOLOR m_col;			// 草の色
 	float m_fRadius;			// 半径
 	std::vector<Grass*> m_vpGrass;		// 草一本
-	int m_nNumGrass;			// 草の数
 };
 
 #endif

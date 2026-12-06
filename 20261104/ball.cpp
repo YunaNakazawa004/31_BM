@@ -294,39 +294,29 @@ void CBall::Update(void)
 	// 地面の高さを取得
 	fHeight = pMap->GetHeight(pos, polygonIdx);
 
-	// 最も近い頂点を取得
-	int nNearVtx = pMap->GetNearestVtx(pos, polygonIdx);
+	if (m_nCounter % 100 == 0)
+	{// 一定間隔
+		// パーティクル用
+		D3DXVECTOR3 nor;
+		nor.x = m_vecAxis.z;
+		nor.y = 2.0f;
+		nor.z = -m_vecAxis.x;
+		D3DXVec3Normalize(&nor, &nor);
 
-	if (nNearVtx >= 0)
-	{// 範囲内の数値
-		if (pMap->GetColor(nNearVtx).a == 1.0f)
-		{// 草地じゃないところ
-			// 波紋を起こす
-			pMap->SetStartGrow(nNearVtx);
+		CParticleX::Create("data\\MODEL\\leaf000.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 3, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
+			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
+		CParticleX::Create("data\\MODEL\\leaf001.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 2, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
+			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
+	}
 
-			// パーティクル用
-			D3DXVECTOR3 nor;
-			nor.x = m_vecAxis.z;
-			nor.y = 2.0f;
-			nor.z = -m_vecAxis.x;
-			D3DXVec3Normalize(&nor, &nor);
-
-			CParticleX::Create("data\\MODEL\\leaf000.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 3, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-				D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
-			CParticleX::Create("data\\MODEL\\leaf001.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 2, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-				D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
-		}
+	if (fHeight == ERROR_HEIGHT)
+	{// 無効な高さ
+		fHeight = 0.0f;
 	}
 
 	if (pos.y - m_fRadius < fHeight)
 	{// 地面との当たり判定
 		pos.y = m_fRadius + fHeight;
-
-		if (m_nCounter % 10 == 0 && MOVEMENT > 0.0f)
-		{// 一定間隔で移動時に
-			// 振動
-			pInputJoypad->SetVibration(0, 250, 300, 1);
-		}
 	}
 
 	D3DXVECTOR2 move = D3DXVECTOR2(m_move.x, m_move.z);
@@ -351,19 +341,19 @@ void CBall::Update(void)
 	// 移動制限
 	if (pos.x + m_fRadius > CManager::GetLimit().x + CManager::GetCenter().x)
 	{// X上限
-		pos.x = CManager::GetLimit().x + CManager::GetCenter().x - m_fRadius;
+		pos.x = (CManager::GetLimit().x + CManager::GetCenter().x) - m_fRadius;
 	}
 	else if (pos.x - m_fRadius < -CManager::GetLimit().x + CManager::GetCenter().x)
 	{// X下限
-		pos.x = -CManager::GetLimit().x + CManager::GetCenter().x + m_fRadius;
+		pos.x = (-CManager::GetLimit().x + CManager::GetCenter().x) + m_fRadius;
 	}
 	if (pos.z + m_fRadius > CManager::GetLimit().y + CManager::GetCenter().z)
 	{// Z上限
-		pos.z = CManager::GetLimit().y + CManager::GetCenter().z - m_fRadius;
+		pos.z = (CManager::GetLimit().y + CManager::GetCenter().z) - m_fRadius;
 	}
 	else if (pos.z - m_fRadius < -CManager::GetLimit().y + CManager::GetCenter().z)
 	{// Z下限
-		pos.z = -CManager::GetLimit().y + CManager::GetCenter().z + m_fRadius;
+		pos.z = (-CManager::GetLimit().y + CManager::GetCenter().z) + m_fRadius;
 	}
 
 	// 目的の向きを修正
@@ -429,7 +419,7 @@ void CBall::Update(void)
 	D3DXVec3Normalize(&nor, &nor);
 	CLine::Create(pos, pos + (nor * 30.0f), COLOR_BLUE);
 #endif
-}
+	}
 
 //========================================================================
 // 球クラスの描画処理
@@ -804,10 +794,10 @@ CBall* CBall::Collision(const D3DXVECTOR3 pos, const float fRadius, const CObjec
 						}
 
 						pColl = dynamic_cast<CBall*>(pObj);
-				}
 			}
 		}
 	}
+}
 
 #endif
 }

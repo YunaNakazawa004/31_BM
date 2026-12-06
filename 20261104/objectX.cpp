@@ -614,7 +614,7 @@ void CObjectX::SetScale(const D3DXVECTOR3 scale)
 void CObjectX::SetRotation(const D3DXVECTOR3 rot)
 {
 	// Œü‚«‚ğ•ÏX
-	m_rot = rot;
+	m_rot = rot;	
 
 	// XŒü‚«‚ğ’²®
 	CorrectAngle(&m_rot.x, m_rot.x);

@@ -39,20 +39,11 @@ public:
 
 	bool CollisionAll(const D3DXVECTOR3 pos, const float fRadius);
 
-	void SetStartFlow(const D3DXVECTOR3 start, const D3DXVECTOR3 rot);
-	void Flow(void);
-
 	void Random(const int nValue);
 
 private:
 	std::vector<CGrass*> m_vpGrass;			// 草
 	int m_nNumGrass;						// 草の数
-
-	std::vector<D3DXVECTOR2> m_vStart;		// 波紋の開始位置
-	std::vector<D3DXVECTOR2> m_vNor;		// 波紋の指向性
-	std::vector<float> m_vfFlow;			// 波紋の値
-	std::vector<bool> m_vbFinish;			// 波紋が終わったかどうか
-	int m_nNumFlow;							// 波紋の数
 };
 
 #endif

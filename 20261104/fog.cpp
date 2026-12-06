@@ -26,7 +26,9 @@ CFog::CFog()
 	// フォグクラスの値をクリア
 	m_col = COLOR_WHITE;
 	m_fStart = 0.0f;
+	m_fStartDest = 0.0f;
 	m_fEnd = 0.0f;
+	m_fEndDest = 0.0f;
 	m_bFog = true;
 }
 
@@ -45,7 +47,9 @@ HRESULT CFog::Init(const D3DXCOLOR col, const float fStart, const float fEnd)
 	// フォグの情報の初期化
 	m_col = col;
 	m_fStart = fStart;
+	m_fStartDest = fStart;
 	m_fEnd = fEnd;
+	m_fEndDest = fEnd;
 	m_bFog = true;
 
 	// 設定
@@ -66,6 +70,14 @@ void CFog::Uninit(void)
 //========================================================================
 void CFog::Update(void)
 {
+	// 開始地点の慣性
+	m_fStart += (m_fStartDest - m_fStart) * 0.1f;
+
+	// 終了地点の慣性
+	m_fEnd += (m_fEndDest - m_fEnd) * 0.1f;
+
+	// 設定
+	Set();
 }
 
 //========================================================================
@@ -82,9 +94,6 @@ void CFog::SetColor(const D3DXCOLOR col)
 {
 	// 色を適用
 	m_col = col;
-
-	// 設定
-	Set();
 }
 
 //========================================================================
@@ -95,9 +104,16 @@ void CFog::SetRadius(const float fStart, const float fEnd)
 	// 始点と終点を適用
 	m_fStart = fStart;
 	m_fEnd = fEnd;
+}
 
-	// 設定
-	Set();
+//========================================================================
+// フォグの範囲を設定
+//========================================================================
+void CFog::SetRadiusDest(const float fStart, const float fEnd)
+{
+	// 始点と終点を適用
+	m_fStartDest = fStart;
+	m_fEndDest = fEnd;
 }
 
 //========================================================================

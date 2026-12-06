@@ -40,6 +40,7 @@ public:
 	void DrawShadow(const D3DXMATRIX mtxWorld, const D3DXVECTOR3 point, const D3DXVECTOR3 normal);
 
 	void BindModel(const int nIdxModel);
+	int GetModel(void) { return m_nIdxModel; }
 	void SetParent(CObject* pParent);
 
 	void SetPosition(const D3DXVECTOR3 pos);

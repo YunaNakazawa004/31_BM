@@ -10,9 +10,9 @@ SET_SCRIPT
 #---------------------------------------
 FIELDSET
 	FIELDTEXTURE = data\\TEXTURE\\sand.jpg
-	POS = -1000.0 0.0 0.0
-	SIZE = 10000.0 400.0 10000.0
-	BLOCK = 100.0 100.0
+	POS = 0.0 0.0 7500.0
+	SIZE = 500.0 400.0 500.0
+	BLOCK = 5.0 15.0
 END_FIELDSET
 
 #---------------------------------------
@@ -24,20 +24,9 @@ BALLSET
 	SPEED = 0.002
 	INERTIA = 0.01
 	NUM_BALL = 10
-	POS = 0.0 0.0 -4000.0
+	POS = 0.0 0.0 200.0
 	RANGE = 200.0
 END_BALLSET
-
-#---------------------------------------
-# 風
-#---------------------------------------
-WINDSET
-	MODELFILE = data\\MODEL\\wind.x
-	POS = 0.0 0.0 -4400.0
-	VEC = 0.0 0.0 -1.0
-	STRENGTH = 5.0
-	AFFECT = 0.8
-END_WINDSET
 
 #---------------------------------------
 # オブジェクト

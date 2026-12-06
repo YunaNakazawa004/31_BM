@@ -359,6 +359,7 @@ void CCamera::Update(void)
 
 		pos = m_pFollow->GetPosition();
 		rot = m_pFollow->GetRotation();
+		pos.z += 200.0f;
 
 		nAutoCameraCounter++;
 
@@ -696,6 +697,7 @@ void CCamera::Update(void)
 
 	pDebugProc->Print("\n< CAMERA >\n");
 	pDebugProc->Print("プレイヤー追従 [ F5 / 左スティック押し込み ] : ( %s )\n", (m_type == TYPE_PLAYER) ? "ON" : "OFF");
+	pDebugProc->Print("位置 : ( %f %f %f )\n", m_posR.x, m_posR.y, m_posR.z);
 }
 
 //=============================================================================
@@ -920,9 +922,8 @@ void CCamera::SetVecU(const D3DXVECTOR3 vecU)
 float CCamera::GetDistance(const D3DXVECTOR3 pos)
 {
 	D3DXVECTOR3 dist = m_posV - pos;
-	float fDist = D3DXVec3Length(&dist);
 
-	return fDist;
+	return D3DXVec3Length(&dist);
 }
 
 //=============================================================================

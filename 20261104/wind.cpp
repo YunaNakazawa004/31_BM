@@ -272,7 +272,6 @@ void CWind::Update(void)
 		if (m_nCounter % 100 == 0)
 		{// ˆê’èŠÔŠu
 			// •—‚É‚æ‚Á‚Ä‘‚ð“®‚©‚·
-			CManager::GetGrassManager()->SetStartFlow(pos, rot);
 		}
 	}
 

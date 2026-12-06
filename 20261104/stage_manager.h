@@ -1,0 +1,49 @@
+//=============================================================================
+// 
+// ステージ管理ヘッダー [ stage_manager.h ]
+// Author : Nakazawa Yuna
+// 
+//=============================================================================
+#ifndef _STAGE_MANAGER_H_		// このマクロ定義がされていなかったら
+#define _STAGE_MANAGER_H_		// 2重インクルード防止のマクロを定義する
+
+#include "main.h"
+
+//*****************************************************************************
+// ステージ管理クラス
+//*****************************************************************************
+class CStageManager
+{
+public:
+	// ステージ
+	enum STAGE
+	{
+		STAGE_TUTORIAL = 0,		// チュートリアル
+		STAGE_GRASS,			// 草原
+		STAGE_SAND,				// 砂場
+		STAGE_ROCK,				// 岩場
+		STAGE_WATER,			// 水場
+		STAGE_GOAL,				// ゴール
+		STAGE_MAX
+	};
+
+	CStageManager();
+	~CStageManager();
+
+	static HRESULT Load(void);
+	static void Unload(void);
+	HRESULT Init(void);
+	void Uninit(void);
+	void Update(void);
+
+	void Transition(void);
+	void Set(const int stage);
+
+	void Reset(void);
+
+private:
+	static int m_nMapTexIdx[STAGE_MAX][2];		// マップのテクスチャ
+	int m_stage;				// 現在のステージ
+};
+
+#endif

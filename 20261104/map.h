@@ -22,11 +22,12 @@
 class CMap : public CMeshFieldM
 {
 public:
-	// テクスチャの種類
+	// 描画の種類
 	enum TYPE
 	{
-		TYPE_SAND = 0,			// 砂
-		TYPE_OTHER,				// 砂
+		TYPE_NORMAL = 0,		// 通常
+		TYPE_ALPHA,				// 透明度基準
+		TYPE_ADD,				// 加算合成
 		TYPE_MAX
 	};
 
@@ -41,15 +42,11 @@ public:
 	void Update(void);
 	void Draw(void);
 
-	void SetStartGrow(const int nIdx);
-	void Grow(void);
+	void SetType(const int type) { m_type = type; }
 
 private:
-	static int m_aIdxTexture[TYPE_MAX];	// テクスチャのインデックス
-	std::vector<int> m_vnStart;		// 波紋の始まりの頂点インデックス
-	std::vector<float> m_vfGrow;	// 波紋の値
-	std::vector<bool> m_vbFinish;	// 波紋が終了したかどうか
-	int m_nNumGrow;					// 波紋の数
+	static int m_aIdxTexture[2];	// テクスチャのインデックス
+	int m_type;		// 描画方法
 };
 
 #endif

@@ -23,14 +23,17 @@
 //************************************************************************
 // マクロ定義
 //************************************************************************
-#define RADIUS				(40.0f)				// 半径
-#define SHAKE_SPEED			(0.02f)				// 揺れるスピード
-#define SHAKE_VALUE			(0.003f)			// どれくらい揺れるか
+#define RADIUS				(20.0f)				// 半径
+#define SHAKE_SPEED			(0.08f)				// 揺れるスピード
+#define SHAKE_VALUE			(0.006f)			// どれくらい揺れるか
+#define COLL_DIST			(m_fRadius * 4.0f)	// 倒れ始める距離
 
 //************************************************************************
 // 静的メンバ変数宣言
 //************************************************************************
 int CGrass::m_aIdxModel[NUM_GRASS] = {};		// 草モデルのインデックス
+std::vector<CGrass::Grass*> CGrass::m_vpInfo;	// 草情報
+int CGrass::m_nNumGrass = 0;					// 草の数
 
 //========================================================================
 // モデルのロード処理
@@ -41,9 +44,9 @@ HRESULT CGrass::Load(void)
 	CXModel* pXModel = CManager::GetXModel();			// モデル管理へのポインタ
 
 	// テクスチャの設定
-	m_aIdxModel[0] = pXModel->Register("data\\MODEL\\grass_S.x");
-	m_aIdxModel[1] = pXModel->Register("data\\MODEL\\grass_M.x");
-	m_aIdxModel[2] = pXModel->Register("data\\MODEL\\grass_L.x");
+	m_aIdxModel[0] = pXModel->Register("data\\MODEL\\grass1_S.x");
+	m_aIdxModel[1] = pXModel->Register("data\\MODEL\\grass1_M.x");
+	m_aIdxModel[2] = pXModel->Register("data\\MODEL\\grass1_L.x");
 
 	if (m_aIdxModel[0] == -1 || m_aIdxModel[1] == -1 || m_aIdxModel[2] == -1)
 	{// モデルが設定できていない
@@ -118,7 +121,6 @@ CGrass::CGrass(const int nPriority) :CObject(nPriority)
 	m_fRadius = 0.0f;
 	m_col = COLOR_WHITE;
 	m_vpGrass.clear();
-	m_nNumGrass = 0;
 }
 
 //========================================================================
@@ -138,17 +140,6 @@ HRESULT CGrass::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	m_rot = rot;
 	m_fRadius = RADIUS;
 	m_col = DEFAULT_COLOR;
-	
-	for (int nCnt = 0; nCnt < m_nNumGrass; nCnt++)
-	{
-		m_vpGrass.at(nCnt)->pGrass = nullptr;
-		m_vpGrass.at(nCnt)->vVtxPos.clear();
-		m_vpGrass.at(nCnt)->vVtxCol.clear();
-		m_vpGrass.at(nCnt)->nNumVtx = 0;
-		m_vpGrass.at(nCnt)->fShake = 0.0f;
-		m_vpGrass.at(nCnt)->rotShake = DEFAULT_VECTOR3;
-		m_vpGrass.at(nCnt)->rotColl = DEFAULT_VECTOR3;
-	}
 
 	// マトリックスを計算
 	D3DXMATRIX mtxRot, mtxTrans;
@@ -164,8 +155,8 @@ HRESULT CGrass::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	D3DXMatrixTranslation(&mtxTrans, m_pos.x, m_pos.y, m_pos.z);
 	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxTrans);
 
-	// ファイルから草を読み込み
-	SetData("data\\grass.txt");
+	// 情報を設定
+	SetData();
 
 	return S_OK;
 }
@@ -177,6 +168,12 @@ void CGrass::Uninit(void)
 {
 	for (int nCnt = 0; nCnt < m_nNumGrass; nCnt++)
 	{
+		if (m_vpInfo.at(nCnt) != nullptr)
+		{// NULLチェック
+			delete m_vpInfo.at(nCnt);
+			m_vpInfo.at(nCnt) = nullptr;
+		}
+
 		if (m_vpGrass.at(nCnt) != nullptr)
 		{// NULLチェック
 			delete m_vpGrass.at(nCnt);
@@ -195,7 +192,7 @@ void CGrass::Update(void)
 {
 	// 更新の可否を設定
 	if (CManager::GetCamera()->IsInside(m_pos, m_fRadius) == false ||
-		CManager::GetCamera()->GetDistance(m_pos) > CManager::GetFog()->GetEnd())
+		CManager::GetCamera()->GetDistance(m_pos) > CManager::GetFog()->GetEnd() - 300.0f)
 	{// カメラに映っていない/距離が遠い
 		SetUpdate(false);
 
@@ -212,17 +209,17 @@ void CGrass::Update(void)
 			continue;
 		}
 
-		// ローカル変数
-		D3DXVECTOR3 rot = m_vpGrass.at(nCntGrass)->pGrass->GetRotation();
-		rot -= m_vpGrass.at(nCntGrass)->rotShake + m_vpGrass.at(nCntGrass)->rotColl;
-
 		// ゆらゆら
 		m_vpGrass.at(nCntGrass)->fShake += SHAKE_SPEED;
 		m_vpGrass.at(nCntGrass)->rotShake.x += sinf(m_vpGrass.at(nCntGrass)->fShake) * SHAKE_VALUE;
-		m_vpGrass.at(nCntGrass)->rotShake.z += cosf(m_vpGrass.at(nCntGrass)->fShake) * SHAKE_VALUE;
+		m_vpGrass.at(nCntGrass)->rotShake.z += sinf(m_vpGrass.at(nCntGrass)->fShake) * SHAKE_VALUE;
+
+		// 当たり判定を元に戻す
+		m_vpGrass.at(nCntGrass)->rotColl.x += (0.0f - m_vpGrass.at(nCntGrass)->rotColl.x) * 0.1f;
+		m_vpGrass.at(nCntGrass)->rotColl.z += (0.0f - m_vpGrass.at(nCntGrass)->rotColl.z) * 0.1f;
 
 		// 向きを設定
-		m_vpGrass.at(nCntGrass)->pGrass->SetRotation(rot + m_vpGrass.at(nCntGrass)->rotShake + m_vpGrass.at(nCntGrass)->rotColl);
+		m_vpGrass.at(nCntGrass)->pGrass->SetRotation(m_vpGrass.at(nCntGrass)->rotOff + m_vpGrass.at(nCntGrass)->rotShake + m_vpGrass.at(nCntGrass)->rotColl);
 	}
 }
 
@@ -345,44 +342,81 @@ void CGrass::Collision(const D3DXVECTOR3 pos)
 		D3DXVECTOR2 dist;			// 距離
 		float fDist;				// 距離
 
-		// 向き
-		D3DXVECTOR3 rot = m_vpGrass.at(nCntGrass)->pGrass->GetRotation();
-		rot -= m_vpGrass.at(nCntGrass)->rotShake + m_vpGrass.at(nCntGrass)->rotColl;
-
 		// 距離を計算
-		dist.x = m_vpGrass.at(nCntGrass)->pGrass->GetPosition().x - pos.x;
-		dist.y = m_vpGrass.at(nCntGrass)->pGrass->GetPosition().z - pos.z;
+		dist.x = m_pos.x - pos.x;
+		dist.y = m_pos.z - pos.z;
 		fDist = D3DXVec2Length(&dist);
 
-		if (fDist < m_fRadius * 2.0f)
-		{// 距離が近い
+		if (fDist < COLL_DIST)
+		{// 近い
 			D3DXVec2Normalize(&dist, &dist);
 
 			// 向きのオフセットに代入
-			rotDest.z = sinf(dist.x) * cosf(rot.y + D3DX_PI) * (((m_fRadius * 2.0f) - fDist) * 0.05f);
+			rotDest.x = sinf(dist.y) * ((COLL_DIST - fDist) * 0.05f);
+			rotDest.z = sinf(-dist.x) * ((COLL_DIST - fDist) * 0.05f);
 		}
 		else
-		{// 近くなくなった
+		{// 遠い
+			rotDest.x = 0.0f;
 			rotDest.z = 0.0f;
 		}
+
+		// X向きを調整
+		CObject::CorrectAngle(&rotDest.x, rotDest.x);
 
 		// Z向きを調整
 		CObject::CorrectAngle(&rotDest.z, rotDest.z);
 
+		m_vpGrass.at(nCntGrass)->rotColl.x += (rotDest.x - m_vpGrass.at(nCntGrass)->rotColl.x) * 0.1f;
 		m_vpGrass.at(nCntGrass)->rotColl.z += (rotDest.z - m_vpGrass.at(nCntGrass)->rotColl.z) * 0.1f;
+
+		// X向きを調整
+		CObject::CorrectAngle(&m_vpGrass.at(nCntGrass)->rotColl.x, m_vpGrass.at(nCntGrass)->rotColl.x);
 
 		// Z向きを調整
 		CObject::CorrectAngle(&m_vpGrass.at(nCntGrass)->rotColl.z, m_vpGrass.at(nCntGrass)->rotColl.z);
+	}
+}
 
-		// 向きを設定
-		m_vpGrass.at(nCntGrass)->pGrass->SetRotation(rot + m_vpGrass.at(nCntGrass)->rotShake + m_vpGrass.at(nCntGrass)->rotColl);
+//========================================================================
+// データを設定
+//========================================================================
+void CGrass::SetData(void)
+{
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		// 生成
+		Grass* pGrass = new Grass;
+		m_vpGrass.push_back(pGrass);
+
+		// オブジェクトの情報
+		m_vpGrass.at(nCntGrass)->pGrass = CObjectX::Create(m_vpInfo.at(nCntGrass)->pGrass->GetPosition(), m_vpInfo.at(nCntGrass)->pGrass->GetRotation(),
+			CObject::TYPE_GRASS, m_vpInfo.at(nCntGrass)->pGrass->GetModel(), 3);
+
+		// 親を設定
+		m_vpGrass.at(nCntGrass)->pGrass->SetParent(this);
+
+		// 頂点データ
+		m_vpGrass.at(nCntGrass)->pGrass->GetVtx(&m_vpGrass.at(nCntGrass)->vVtxPos, &m_vpGrass.at(nCntGrass)->vVtxCol, &m_vpGrass.at(nCntGrass)->nNumVtx);
+
+		// 色情報をコピー
+		for (int nCntVtx = 0; nCntVtx < m_vpGrass.at(nCntGrass)->nNumVtx; nCntVtx++)
+		{
+			m_vpGrass.at(nCntGrass)->vVtxCol.at(nCntVtx) = m_vpInfo.at(nCntGrass)->vVtxCol.at(nCntVtx);
+		}
+
+		// その他情報を初期化
+		m_vpInfo.at(nCntGrass)->fShake = 0.0f;
+		m_vpInfo.at(nCntGrass)->rotOff = DEFAULT_VECTOR3;
+		m_vpInfo.at(nCntGrass)->rotShake = DEFAULT_VECTOR3;
+		m_vpInfo.at(nCntGrass)->rotColl = DEFAULT_VECTOR3;
 	}
 }
 
 //========================================================================
 // 草データを読み込み
 //========================================================================
-HRESULT CGrass::SetData(const char* pFilename)
+HRESULT CGrass::ReadData(const char* pFilename)
 {
 	std::fstream file(pFilename);		// ファイル
 	std::string line = {};				// テキストを読み込む
@@ -451,6 +485,10 @@ HRESULT CGrass::SetData(const char* pFilename)
 							rot.y = (rot.y / 180.0f) * D3DX_PI;
 							rot.z = (rot.z / 180.0f) * D3DX_PI;
 
+							CorrectAngle(&rot.x, rot.x);
+							CorrectAngle(&rot.y, rot.y);
+							CorrectAngle(&rot.z, rot.z);
+
 							file >> line;				// 次の文字
 						}
 
@@ -459,18 +497,18 @@ HRESULT CGrass::SetData(const char* pFilename)
 							Grass* pGrass = new Grass;
 
 							// 生成
-							m_vpGrass.push_back(pGrass);
-							m_vpGrass.at(m_nNumGrass)->pGrass = CObjectX::Create(pos, rot,
+							m_vpInfo.push_back(pGrass);
+							m_vpInfo.at(nCntGrass)->pGrass = CObjectX::Create(pos, rot,
 								CObject::TYPE_GRASS, nIdxModel, 3);
 
-							// 親を設定
-							m_vpGrass.at(m_nNumGrass)->pGrass->SetParent(this);
-
-							// 位置を調整
-							m_vpGrass.at(m_nNumGrass)->pGrass->HeightCalc();
-
 							// 頂点データを取得
-							m_vpGrass.at(m_nNumGrass)->pGrass->GetVtx(&m_vpGrass.at(m_nNumGrass)->vVtxPos, &m_vpGrass.at(m_nNumGrass)->vVtxCol, &m_vpGrass.at(m_nNumGrass)->nNumVtx);
+							m_vpInfo.at(nCntGrass)->pGrass->GetVtx(&m_vpInfo.at(nCntGrass)->vVtxPos, &m_vpInfo.at(nCntGrass)->vVtxCol, &m_vpInfo.at(nCntGrass)->nNumVtx);
+
+							// その他情報を初期化
+							m_vpInfo.at(nCntGrass)->fShake = 0.0f;
+							m_vpInfo.at(nCntGrass)->rotOff = DEFAULT_VECTOR3;
+							m_vpInfo.at(nCntGrass)->rotShake = DEFAULT_VECTOR3;
+							m_vpInfo.at(nCntGrass)->rotColl = DEFAULT_VECTOR3;
 
 							m_nNumGrass++;
 
@@ -509,7 +547,13 @@ HRESULT CGrass::SetData(const char* pFilename)
 						file >> col.a;				// 色
 
 						// 色を適用
-						SetColor(col);
+						for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+						{
+							for (int nCntVtx = 0; nCntVtx < m_vpInfo.at(nCntGrass)->nNumVtx; nCntVtx++)
+							{
+								m_vpInfo.at(nCntGrass)->vVtxCol.at(nCntVtx) = col;
+							}
+						}
 
 						file >> line;				// 次の文字
 					}
@@ -543,7 +587,11 @@ HRESULT CGrass::SetData(const char* pFilename)
 						if (line.find("END_COLOR") != std::string::npos)
 						{// 設定終了
 							// 色を適用
-							SetColorVtx(nIdx, col);
+							for (int nCnt = 0; nCnt < m_nNumGrass; nCnt++)
+							{
+								// 色を保存
+								m_vpInfo.at(nCnt)->vVtxCol.at(nIdx) = col;
+							}
 
 							file >> line;				// 次の文字
 						}

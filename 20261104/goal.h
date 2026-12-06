@@ -44,6 +44,7 @@ private:
 	static int m_nIdxModel;		// モデルのインデックス
 	float m_fRadius;			// 半径
 	int m_nCounter;				// 汎用カウンター
+	int m_nNearVtx;				// マップ上の頂点
 };
 
 #endif

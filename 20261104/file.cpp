@@ -13,6 +13,7 @@
 #include "field.h"
 #include "wallMM.h"
 #include "map_object.h"
+#include "map.h"
 
 #include <iostream>
 #include <fstream>
@@ -105,11 +106,14 @@ CObject* CFile::SetObject(const char* pFilename, const CObject::TYPE type)
 				{// フィールド設定を終わる
 					CField::Load(pFieldTexture.c_str());
 
+					// マップを生成
+					pObject = CMap::Create(D3DXVECTOR3(pos.x, pos.y, pos.z), DEFAULT_VECTOR3, block, D3DXVECTOR2(size.x, size.z));
+					
 					// マップの中心を設定
-					CManager::SetCenter(pos);
+					CManager::SetCenter(D3DXVECTOR3(pos.x, pos.y, pos.z));
 
 					// 移動限界を設定
-					CManager::SetLimit(D3DXVECTOR2(size.x * 0.5f, size.z * 0.5f));
+					CManager::SetLimit(D3DXVECTOR2((block.x * size.x), (block.y * size.z)));
 
 					continue;
 				}

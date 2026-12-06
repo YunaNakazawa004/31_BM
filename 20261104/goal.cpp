@@ -114,6 +114,7 @@ CGoal::CGoal(const int nPriority) :CObjectX(nPriority)
 	// ゴールクラスの値をクリア
 	m_fRadius = 0.0f;
 	m_nCounter = 0;
+	m_nNearVtx = 0;
 }
 
 //========================================================================
@@ -138,6 +139,8 @@ HRESULT CGoal::Init(const D3DXVECTOR3 pos)
 	// 位置を調整
 	HeightCalc();
 
+	m_nNearVtx = CManager::GetMap()->GetNearestVtx(GetPosition(), m_fRadius);
+
 	return S_OK;
 }
 
@@ -155,8 +158,6 @@ void CGoal::Uninit(void)
 //========================================================================
 void CGoal::Update(void)
 {
-	// 周りの地面の色を変える
-	CManager::GetMap()->SetStartGrow(CManager::GetMap()->GetNearestVtx(GetPosition(), m_fRadius));
 }
 
 //========================================================================

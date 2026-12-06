@@ -43,6 +43,7 @@ class CWater;
 class CMapObject;
 class CGrassManager;
 class CTimeManager;
+class CStageManager;
 class CTcpClient;
 
 //************************************************************************
@@ -81,6 +82,7 @@ public:
 	static CMapObject* GetMapObject(void) { return m_pMapObject; }
 	static CGrassManager* GetGrassManager(void) { return m_pGrassManager; }
 	static CTimeManager* GetTimeManager(void) { return m_pTimeManager; }
+	static CStageManager* GetStageManager(void) { return m_pStageManager; }
 	static CTcpClient* GetTcpClient(void) { return m_pTcpClient; }
 
 	static int GetFPS(void) { return m_nCountFPS; }
@@ -123,6 +125,7 @@ private:
 	static CMapObject* m_pMapObject;				// 配置オブジェクトのインスタンス
 	static CGrassManager* m_pGrassManager;			// 草のインスタンス
 	static CTimeManager* m_pTimeManager;			// タイム管理のインスタンス
+	static CStageManager* m_pStageManager;			// ステージ管理のインスタンス
 	static CTcpClient* m_pTcpClient;				// TCP送受信のインスタンス
 
 	static int m_nCountFPS;			// FPSカウンター

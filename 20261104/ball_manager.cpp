@@ -143,8 +143,7 @@ void CBallManager::Update(void)
 		float rotSum = rotLeft + rotRight;
 		vecU.x = rotSum * 0.05f;
 
-		pDebug->Print("rotLeft %f\n", rotLeft);
-		pDebug->Print("rotRight %f\n", rotRight);
+		pDebug->Print("位置 %f %f %f\n", m_pos.x, m_pos.y, m_pos.z);
 
 		// カメラ設定
 		pCamera->SetVecU(vecU);
@@ -177,9 +176,6 @@ void CBallManager::Update(void)
 			{// 反射状態ならスキップ
 				continue;
 			}
-
-			// 全体の風の影響
-			CManager::GetWind()->WindAffect(m_vpBall.at(nCntBall));
 
 			// 左右の風の影響
 			m_pWindLeft->WindAffect(m_vpBall.at(nCntBall));
@@ -361,12 +357,12 @@ void CBallManager::Random(const int nValue, const D3DXVECTOR3 center, const floa
 	// 風の生成
 	if (m_pWindLeft == nullptr)
 	{// NULLチェック
-		m_pWindLeft = CWind::Create(D3DXVECTOR3(center.x - 200.0f, center.y, center.z - 200.0f), D3DXVECTOR3(0.0f, 0.0f, -1.0f), 3.0f, 0.4f, true);
+		m_pWindLeft = CWind::Create(D3DXVECTOR3(center.x - 200.0f, center.y, center.z - 200.0f), D3DXVECTOR3(0.0f, 0.0f, -1.0f), 3.0f, 0.5f, true);
 	}
 
 	if (m_pWindRight == nullptr)
 	{// NULLチェック
-		m_pWindRight = CWind::Create(D3DXVECTOR3(center.x + 200.0f, center.y, center.z - 200.0f), D3DXVECTOR3(0.0f, 0.0f, -1.0f), 3.0f, 0.4f, true);
+		m_pWindRight = CWind::Create(D3DXVECTOR3(center.x + 200.0f, center.y, center.z - 200.0f), D3DXVECTOR3(0.0f, 0.0f, -1.0f), 3.0f, 0.5f, true);
 	}
 }
 

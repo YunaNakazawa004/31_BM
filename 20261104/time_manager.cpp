@@ -87,21 +87,37 @@ void CTimeManager::Update(void)
 	CRenderer* pRenderer = CManager::GetRenderer();
 	D3DXCOLOR col = pLight->GetColor();
 	float fRotV = pLight->GetRotV();
+	static float fDevide = 0.01f;
+	static bool bUpdate = true;
 
-	if (m_CurrentTime < TIME_MAX - 1)
-	{// —[‚æ‚è‘O
-		fRotV = m_aTime[m_CurrentTime].fRotV + (m_aTime[m_CurrentTime + 1].fRotV - m_aTime[m_CurrentTime].fRotV) * ((float)m_nTime / 100.0f);
-		col = m_aTime[m_CurrentTime].col + (m_aTime[m_CurrentTime + 1].col - m_aTime[m_CurrentTime].col) * ((float)m_nTime / 100.0f);
+	fRotV = m_aTime[m_CurrentTime].fRotV + (m_aTime[m_CurrentTime + 1].fRotV - m_aTime[m_CurrentTime].fRotV) * ((float)m_nTime / (10000.0f * fDevide));
+	col = m_aTime[m_CurrentTime].col + (m_aTime[m_CurrentTime + 1].col - m_aTime[m_CurrentTime].col) * ((float)m_nTime / (10000.0f * fDevide));
 
-		if (fRotV > m_aTime[m_CurrentTime + 1].fRotV)
-		{// ŽŸ‚ÌŽžŠÔ‚ÌŒX‚«‚ð‰z‚¦‚½
-			m_CurrentTime++;
-			m_nTime = 10;
-		}
+	if (fRotV > m_aTime[m_CurrentTime + 1].fRotV)
+	{// ŽŸ‚ÌŽžŠÔ‚ÌŒX‚«‚ð‰z‚¦‚½
+		m_CurrentTime = (m_CurrentTime + 1) % TIME_MAX;
+		m_nTime = 10;
 	}
 
-	// ŽžŠÔ‚ði‚ß‚é
-	m_nTime += m_nTimeCount;
+	if (pInputKeyboard->GetTrigger(DIK_M))
+	{
+		fDevide *= 10.0f;
+	}
+	else if (pInputKeyboard->GetTrigger(DIK_N))
+	{
+		fDevide *= 0.1f;
+	}
+
+	if (pInputKeyboard->GetTrigger(DIK_T))
+	{
+		bUpdate = bUpdate ? false : true;
+	}
+
+	if (bUpdate == true)
+	{// XV‚·‚éê‡
+		// ŽžŠÔ‚ði‚ß‚é
+		m_nTime += m_nTimeCount;
+	}
 
 	// ŒX‚«/F‚ðÝ’è
 	pLight->SetRotV(fRotV);
