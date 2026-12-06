@@ -36,9 +36,8 @@ public:
 
 	static HRESULT Load(void);
 	static void Unload(void);
-	static CGrass* Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot);
-	HRESULT Init(void) { return S_OK; }
-	HRESULT Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot);
+	static CGrass* Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, VERTEX_3D* pVtx);
+	HRESULT Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, VERTEX_3D* pVtx);
 	void Uninit(void);
 	void Update(void);
 	void Draw(void);
@@ -47,11 +46,13 @@ public:
 	D3DXVECTOR3 GetRotation(void) { return m_rot; }
 	D3DXMATRIX GetMatrix(void) { return m_mtxWorld; }
 	float GetRadius(void) { return m_fRadius; }
-	int GetNum(void) { return m_nNumGrass; }
+	static int GetNum(void) { return m_nNumGrass; }
 
 	void SetColor(D3DXCOLOR col);
 	void SetColorWOAlpha(D3DXCOLOR col);
 	D3DXCOLOR GetColor(void) { return m_col; }
+
+	void SetVertex(VERTEX_3D* pVtx);
 
 	bool GetUpdate(void) { return m_bUpdate; }
 
@@ -70,6 +71,7 @@ private:
 	D3DXVECTOR3 m_rot;					// 向き
 	D3DXMATRIX m_mtxWorld;				// ワールドマトリックス
 	D3DXCOLOR m_col;					// 草の色
+	D3DXCOLOR m_colOld;					// 前回の草の色
 	float m_fRadius;					// 半径
 	bool m_bUpdate;						// 更新の可否
 	std::vector<CLeaf*> m_vpGrass;		// 草一本

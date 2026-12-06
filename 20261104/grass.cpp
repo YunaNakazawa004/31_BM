@@ -25,7 +25,7 @@
 // マクロ定義
 //************************************************************************
 #define RADIUS				(20.0f)				// 半径
-#define COLL_DIST			(m_fRadius * 4.0f)	// 倒れ始める距離
+#define COLL_DIST			(m_fRadius * 2.0f)	// 倒れ始める距離
 
 //************************************************************************
 // 静的メンバ変数宣言
@@ -71,7 +71,7 @@ void CGrass::Unload(void)
 //========================================================================
 // 草クラスの生成処理
 //========================================================================
-CGrass* CGrass::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
+CGrass* CGrass::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, VERTEX_3D* pVtx)
 {
 #ifndef LIST
 	if (CObject::GetNumAll() >= MAX_OBJECT)
@@ -93,7 +93,7 @@ CGrass* CGrass::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	if (pGrass != nullptr)
 	{// NULLチェック
 		// 初期化処理
-		if (FAILED(pGrass->Init(pos, rot)))
+		if (FAILED(pGrass->Init(pos, rot, pVtx)))
 		{// もし失敗した場合
 			OutputDebugStringA("! ! ! 草の初期化に失敗しました ! ! !\n");
 
@@ -118,6 +118,7 @@ CGrass::CGrass()
 	m_rot = DEFAULT_VECTOR3;
 	m_fRadius = 0.0f;
 	m_col = COLOR_WHITE;
+	m_colOld = COLOR_WHITE;
 	m_vpGrass.clear();
 }
 
@@ -131,13 +132,14 @@ CGrass::~CGrass()
 //========================================================================
 // 草クラスの初期化処理
 //========================================================================
-HRESULT CGrass::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
+HRESULT CGrass::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, VERTEX_3D* pVtx)
 {
 	// 草クラスの値を初期化
 	m_pos = pos;
 	m_rot = rot;
 	m_fRadius = RADIUS;
 	m_col = DEFAULT_COLOR;
+	m_colOld = DEFAULT_COLOR;
 
 	// マトリックスを計算
 	D3DXMATRIX mtxRot, mtxTrans;
@@ -156,10 +158,14 @@ HRESULT CGrass::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	// 生成
 	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
 	{
-		m_vpGrass.push_back(CLeaf::Create(m_vPosInfo.at(nCntGrass), m_vRotInfo.at(nCntGrass), m_vModelInfo.at(nCntGrass)));
+		m_vpGrass.push_back(CLeaf::Create(m_vPosInfo.at(nCntGrass), m_vRotInfo.at(nCntGrass), 
+			m_vModelInfo.at(nCntGrass)));
 	
 		// 高さを計算
 		m_vpGrass.at(nCntGrass)->HeightCalc(m_mtxWorld);
+		
+		// 頂点情報を設定
+		m_vpGrass.at(nCntGrass)->SetVertex(m_mtxWorld, pVtx + (nCntGrass * NUM_VTX));
 	}
 
 	return S_OK;
@@ -197,13 +203,16 @@ void CGrass::Update(void)
 	// 上記のどちらでもない
 	m_bUpdate = true;
 
+	if (CManager::GetCamera()->GetDistance(m_pos) > 1000.0f)
+	{// カメラから遠い
+		return;
+	}
+
+	// 前回の色を保存
+	m_colOld = m_col;
+
 	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
 	{
-		if (CManager::GetCamera()->GetDistance(m_pos) > 1000.0f)
-		{// カメラから遠い
-			continue;
-		}
-
 		// 更新処理
 		m_vpGrass.at(nCntGrass)->Update();
 	}
@@ -214,19 +223,6 @@ void CGrass::Update(void)
 //========================================================================
 void CGrass::Draw(void)
 {
-	D3DXMATRIX mtxRot, mtxTrans;
-
-	// ワールドマトリックスの初期化
-	D3DXMatrixIdentity(&m_mtxWorld);
-
-	// 向きを反映
-	D3DXMatrixRotationYawPitchRoll(&mtxRot, m_rot.y, m_rot.x, m_rot.z);
-	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxRot);
-
-	// 位置を反映
-	D3DXMatrixTranslation(&mtxTrans, m_pos.x, m_pos.y, m_pos.z);
-	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxTrans);
-
 	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
 	{
 		// 描画処理
@@ -259,6 +255,22 @@ void CGrass::SetColorWOAlpha(D3DXCOLOR col)
 }
 
 //========================================================================
+// 頂点情報を設定
+//========================================================================
+void CGrass::SetVertex(VERTEX_3D* pVtx)
+{
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		m_vpGrass.at(nCntGrass)->SetVertexPos(m_mtxWorld, pVtx + (nCntGrass * NUM_VTX));
+
+		if (m_colOld != m_col)
+		{// 色が変わっている
+			m_vpGrass.at(nCntGrass)->SetVertexCol(pVtx + (nCntGrass * NUM_VTX));
+		}
+	}
+}
+
+//========================================================================
 // 近づいた場合の処理
 //========================================================================
 void CGrass::Collision(const D3DXVECTOR3 pos)
@@ -281,8 +293,8 @@ void CGrass::Collision(const D3DXVECTOR3 pos)
 			D3DXVec2Normalize(&dist, &dist);
 
 			// 向きのオフセットに代入
-			rotDest.x = sinf(dist.y) * ((COLL_DIST - fDist) * 0.05f);
-			rotDest.z = sinf(-dist.x) * ((COLL_DIST - fDist) * 0.05f);
+			rotDest.x = sinf(dist.y) * ((COLL_DIST - fDist) * 0.2f);
+			rotDest.z = sinf(-dist.x) * ((COLL_DIST - fDist) * 0.2f);
 		}
 		else
 		{// 遠い

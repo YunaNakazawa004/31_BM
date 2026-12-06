@@ -15,6 +15,7 @@
 #include "leaf.h"
 #include "grass.h"
 #include "particleX.h"
+#include "effect_batching.h"
 
 #include <iostream>
 #include <fstream>
@@ -87,6 +88,7 @@ CGrassManager* CGrassManager::Create(const int nValue)
 CGrassManager::CGrassManager(const int nPriority) :CObject(nPriority)
 {
 	// 草マネージャークラスの値をクリア
+	m_pVtxBuff = nullptr;
 	m_vpGrass.clear();
 	m_nNumGrass = 0;
 }
@@ -103,9 +105,26 @@ CGrassManager::~CGrassManager()
 //========================================================================
 HRESULT CGrassManager::Init(const int nValue)
 {
+	// ローカル変数
+	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
+	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();			// デバイスへのポインタ
+
 	// 草マネージャークラスの値を初期化
 	m_vpGrass.clear();
 	m_nNumGrass = 0;
+
+	// 頂点バッファの生成
+	if (FAILED(pDevice->CreateVertexBuffer(sizeof(VERTEX_3D) * nValue * CGrass::GetNum() * 3,
+		D3DUSAGE_WRITEONLY,
+		FVF_VERTEX_3D,
+		D3DPOOL_MANAGED,
+		&m_pVtxBuff,
+		nullptr)))
+	{// もし失敗したら
+		OutputDebugStringA("! ! ! 頂点バッファの生成に失敗しました ! ! !\n");
+
+		return E_FAIL;
+	}
 
 	// ランダム生成
 	Random(nValue);
@@ -128,6 +147,13 @@ void CGrassManager::Uninit(void)
 			delete m_vpGrass.at(nCntGrass);
 			m_vpGrass.at(nCntGrass) = nullptr;
 		}
+	}
+
+	// 頂点バッファの破棄
+	if (m_pVtxBuff != nullptr)
+	{
+		m_pVtxBuff->Release();
+		m_pVtxBuff = nullptr;
 	}
 
 	// 自分自身を破棄
@@ -154,10 +180,13 @@ void CGrassManager::Draw(void)
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
 	CDebugProc* pDebug = CManager::GetDebugProc();
-	int nCnt = 0;
+	D3DXMATRIX mtx;		// 単位行列
+	VERTEX_3D* pVtx;
+	int nGrassNum = CGrass::GetNum();
+	int nCntUse = 0;
 
-	// ライティングオフ
-	pDevice->SetRenderState(D3DRS_LIGHTING, FALSE);
+	// 頂点バッファをロックし、頂点情報へのポインタを取得
+	m_pVtxBuff->Lock(0, 0, (void**)&pVtx, 0);
 
 	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
 	{
@@ -169,13 +198,42 @@ void CGrassManager::Draw(void)
 		// 描画処理
 		m_vpGrass.at(nCntGrass)->Draw();
 
-		nCnt++;
+		// 頂点情報を設定
+		m_vpGrass.at(nCntGrass)->SetVertex(pVtx);
+
+		pVtx += NUM_VTX * nGrassNum;
+
+		nCntUse++;
 	}
+
+	// 頂点バッファをアンロックする
+	m_pVtxBuff->Unlock();
+
+	// ライティングオフ
+	pDevice->SetRenderState(D3DRS_LIGHTING, FALSE);
+
+	//ワールドマトリックスの初期化
+	D3DXMatrixIdentity(&mtx);
+
+	// ワールドマトリックスの設定
+	pDevice->SetTransform(D3DTS_WORLD, &mtx);
+
+	// 頂点バッファをデータストリームに設定
+	pDevice->SetStreamSource(0, m_pVtxBuff, 0, sizeof(VERTEX_3D));
+
+	// 頂点フォーマットの設定
+	pDevice->SetFVF(FVF_VERTEX_3D);
+
+	// テクスチャの設定
+	pDevice->SetTexture(0, nullptr);
+
+	// ポリゴンの描画
+	pDevice->DrawPrimitive(D3DPT_TRIANGLELIST,
+		0,									// 描画する最初の頂点インデックス
+		nCntUse * CGrass::GetNum());		// 描画するプリミティブ数
 
 	// ライティングオン
 	pDevice->SetRenderState(D3DRS_LIGHTING, TRUE);
-
-	pDebug->Print("見えている草の数 : %d\n", nCnt * 5);
 }
 
 //========================================================================
@@ -237,6 +295,7 @@ void CGrassManager::Random(const int nValue)
 	int nOneArea = 0;	// 一個区画あたりに設置する数
 	int nCount = 0;		// 生成した数
 	int nLoopNum = 0;	// 試行回数
+	VERTEX_3D* pVtx;
 
 	// 区画の分割数を決める
 	if (nValue >= 25)
@@ -255,6 +314,9 @@ void CGrassManager::Random(const int nValue)
 	fLengthAreaX = fLengthX / block.x;
 	fLengthAreaZ = fLengthZ / block.y;
 
+	// 頂点バッファをロックし、頂点情報へのポインタを取得
+	m_pVtxBuff->Lock(0, 0, (void**)&pVtx, 0);
+
 	do
 	{// 必要数設置できるまで繰り返す
 		// 所属する区画を決める
@@ -268,7 +330,8 @@ void CGrassManager::Random(const int nValue)
 		pos.z = center.z + posOff.z + (rand() % (int)(fLengthAreaZ));
 
 		// 生成
-		m_vpGrass.push_back(CGrass::Create(pos, rot));
+		m_vpGrass.push_back(CGrass::Create(pos, rot, pVtx));
+		pVtx += NUM_VTX * CGrass::GetNum();
 		m_nNumGrass++;
 		nCount++;
 
@@ -281,4 +344,7 @@ void CGrassManager::Random(const int nValue)
 			break;
 		}
 	} while (nCount < nValue);
+
+	// 頂点バッファをアンロックする
+	m_pVtxBuff->Unlock();
 }

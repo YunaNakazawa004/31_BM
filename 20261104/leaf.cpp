@@ -33,6 +33,11 @@
 std::vector<int> CLeaf::m_vIdxInfo;					// 色情報の頂点番号
 D3DXCOLOR CLeaf::m_DefColInfo = COLOR_WHITE;		// 既定の色情報
 std::vector<D3DXCOLOR> CLeaf::m_vColInfo;			// 各頂点の色情報
+const D3DXVECTOR3 CLeaf::m_aDefPos[NUM_VTX] = {		// 既定の頂点位置
+	{D3DXVECTOR3(0.0f, 5.0f, 0.0f) },
+	{D3DXVECTOR3(1.0f, 0.0f, 0.0f) },
+	{D3DXVECTOR3(-1.0f, 0.0f, 0.0f) },
+};
 
 //========================================================================
 // 葉クラスの生成処理
@@ -90,9 +95,8 @@ CLeaf::CLeaf()
 	m_rotShake = DEFAULT_VECTOR3;
 	m_rotColl = DEFAULT_VECTOR3;
 	m_scale = DEFAULT_VECTOR3;
-	m_VtxMax = DEFAULT_VECTOR3;
-	m_VtxMin = DEFAULT_VECTOR3;
 	m_bDisp = true;
+	memset(&m_aVtx[0], 0, sizeof m_aVtx);
 	m_vVtxPos.clear();
 	m_vVtxCol.clear();
 	m_nNumVtx = 0;
@@ -116,10 +120,6 @@ HRESULT CLeaf::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
 	CTexture* pTexture = CManager::GetTexture();			// テクスチャへのポインタ
 	CXModel* pXModel = CManager::GetXModel();				// モデルへのポインタ
-	D3DXMATERIAL* pMat;
-	int nNumVtx;			// 頂点数
-	DWORD dwSizeFVF;		// 頂点フォーマットのサイズ
-	BYTE* pVtxBuff;			// 頂点バッファへのポインタ
 
 	// 初期化処理
 	m_pos = pos;
@@ -129,78 +129,27 @@ HRESULT CLeaf::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	m_rotColl = DEFAULT_VECTOR3;
 	m_vVtxPos.clear();
 	m_vVtxCol.clear();
-	m_nNumVtx = 0;
 	m_fShake = 0.0f;
+	m_nNumVtx = NUM_VTX;
 
-	// 最大値最小値の初期化
-	m_VtxMax = D3DXVECTOR3(-10000.0f, -10000.0f, -10000.0f);
-	m_VtxMin = D3DXVECTOR3(10000.0f, 10000.0f, 10000.0f);
-
-	// マテリアルデータへのポインタを取得
-	pMat = (D3DXMATERIAL*)pXModel->GetBuffMat(m_nIdxModel)->GetBufferPointer();
-
-	for (int nCntMat = 0; nCntMat < (int)pXModel->GetNumMat(m_nIdxModel); nCntMat++)
+	// 頂点を設定
+	for (int nCntVtx = 0; nCntVtx < NUM_VTX; nCntVtx++)
 	{
-		if (pMat[nCntMat].pTextureFilename != NULL)
-		{// テクスチャファイルが存在する
-			m_aTexture[nCntMat] = pTexture->Register(pMat[nCntMat].pTextureFilename);
-		}
+		// サイズを考慮した頂点位置
+		D3DXVECTOR3 posSize = m_aDefPos[nCntVtx] * (float)(m_nIdxModel + 1);
+
+		m_aVtx[nCntVtx].pos = posSize;
+		m_aVtx[nCntVtx].nor = D3DXVECTOR3(0.0f, 0.0f, -1.0f);
+		m_aVtx[nCntVtx].col = COLOR_WHITE;
 	}
 
-	// 頂点数を取得
-	nNumVtx = pXModel->GetMesh(m_nIdxModel)->GetNumVertices();
-
-	// 頂点フォーマットのサイズを取得
-	dwSizeFVF = D3DXGetFVFVertexSize(pXModel->GetMesh(m_nIdxModel)->GetFVF());
-
-	// 頂点バッファをロック
-	pXModel->GetMesh(m_nIdxModel)->LockVertexBuffer(D3DLOCK_READONLY, (void**)&pVtxBuff);
-
-	for (int nCntVtx = 0; nCntVtx < nNumVtx; nCntVtx++)
-	{
-		D3DXVECTOR3 vtx = *(D3DXVECTOR3*)pVtxBuff;		// 頂点座標の代入
-
-		if (vtx.x > m_VtxMax.x)
-		{// Xの最大値
-			m_VtxMax.x = vtx.x;
-		}
-
-		if (vtx.x < m_VtxMin.x)
-		{// Xの最小値
-			m_VtxMin.x = vtx.x;
-		}
-
-		if (vtx.y > m_VtxMax.y)
-		{// Yの最大値
-			m_VtxMax.y = vtx.y;
-		}
-
-		if (vtx.y < m_VtxMin.y)
-		{// Yの最小値
-			m_VtxMin.y = vtx.y;
-		}
-
-		if (vtx.z > m_VtxMax.z)
-		{// Zの最大値
-			m_VtxMax.z = vtx.z;
-		}
-
-		if (vtx.z < m_VtxMin.z)
-		{// Zの最小値
-			m_VtxMin.z = vtx.z;
-		}
-
-		pVtxBuff += dwSizeFVF;		// 頂点バッファのサイズ分ポインタを進める
-	}
-
-	// 頂点バッファをアンロック
-	pXModel->GetMesh(m_nIdxModel)->UnlockVertexBuffer();
-
-	// 頂点データ取得
-	GetVtx();
+	// テクスチャ座標
+	m_aVtx[0].tex = D3DXVECTOR2(0.0f, 0.0f);
+	m_aVtx[1].tex = D3DXVECTOR2(0.0f, 1.0f);
+	m_aVtx[2].tex = D3DXVECTOR2(1.0f, 1.0f);
 
 	// 色の設定
-	for (int nCntVtx = 0; nCntVtx < m_nNumVtx; nCntVtx++)
+	for (int nCntVtx = 0; nCntVtx < NUM_VTX; nCntVtx++)
 	{
 		SetColor(m_DefColInfo);
 	}
@@ -229,11 +178,11 @@ void CLeaf::Update(void)
 	// ゆらゆら
 	m_fShake += SHAKE_SPEED;
 	m_rotShake.x += sinf(m_fShake) * SHAKE_VALUE;
-	m_rotShake.z += sinf(m_fShake) * SHAKE_VALUE;
+	//m_rotShake.z += sinf(m_fShake) * SHAKE_VALUE;
 
 	// 当たり判定を元に戻す
-	m_rotColl.x += (0.0f - m_rotColl.x) * 0.1f;
-	m_rotColl.z += (0.0f - m_rotColl.z) * 0.1f;
+	m_rotColl.x += (0.0f - m_rotColl.x) * 0.05f;
+	m_rotColl.z += (0.0f - m_rotColl.z) * 0.05f;
 }
 
 //========================================================================
@@ -245,19 +194,15 @@ void CLeaf::Draw(D3DXMATRIX mtxParent)
 	{// 表示しない場合
 		return;
 	}
+}
 
-	// ローカル変数宣言
-	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
-	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
-	CTexture* pTexture = CManager::GetTexture();			// テクスチャへのポインタ
-	CXModel* pXModel = CManager::GetXModel();				// モデルへのポインタ
+//========================================================================
+// マトリックスを計算
+//========================================================================
+D3DXMATRIX CLeaf::MatrixCalc(D3DXMATRIX mtxParent)
+{
 	D3DXMATRIX mtxRot, mtxTrans, mtxScale;					// 計算用マトリックス
-	D3DMATERIAL9 matDef;									// 現在のマテリアル保存用
-	D3DXMATERIAL* pMat;										// マテリアルデータへのポインタ
 	D3DXVECTOR3 rot = m_rot + m_rotShake + m_rotColl;
-
-	// 色を設定
-	SetVtxColor();
 
 	// ワールドマトリックスの初期化
 	D3DXMatrixIdentity(&m_mtxWorld);
@@ -277,38 +222,7 @@ void CLeaf::Draw(D3DXMATRIX mtxParent)
 	// 算出した「パーツのワールドマトリックス」と「親のマトリックス」をかけ合わせる
 	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxParent);
 
-	// ワールドマトリックスを保存
-	SetMtxWorld(m_mtxWorld);
-
-	// ワールドマトリックスの設定
-	pDevice->SetTransform(D3DTS_WORLD, &m_mtxWorld);
-
-	// 現在のマテリアルを取得
-	pDevice->GetMaterial(&matDef);
-
-	// マテリアルデータへのポインタを取得
-	pMat = (D3DXMATERIAL*)pXModel->GetBuffMat(m_nIdxModel)->GetBufferPointer();
-
-	for (int nCntMat = 0; nCntMat < (int)pXModel->GetNumMat(m_nIdxModel); nCntMat++)
-	{
-		// 色保存用
-		D3DXCOLOR MatCol = pMat->MatD3D.Diffuse;
-
-		// マテリアルの設定
-		pDevice->SetMaterial(&pMat[nCntMat].MatD3D);
-
-		// 色を戻す
-		pMat->MatD3D.Diffuse = MatCol;
-
-		// テクスチャの設定
-		pDevice->SetTexture(0, pTexture->GetAddress(m_aTexture[nCntMat]));
-
-		// 葉パーツの描画
-		pXModel->GetMesh(m_nIdxModel)->DrawSubset(nCntMat);
-	}
-
-	// 保存していたマテリアルを戻す
-	pDevice->SetMaterial(&matDef);
+	return m_mtxWorld;
 }
 
 //========================================================================
@@ -372,7 +286,7 @@ void CLeaf::SetColor(const D3DXCOLOR col)
 {
 	for (int nCntVtx = 0; nCntVtx < m_nNumVtx; nCntVtx++)
 	{
-		m_vVtxCol.at(nCntVtx) = col;
+		m_aVtx[nCntVtx].col = col;
 	}
 }
 
@@ -386,7 +300,7 @@ void CLeaf::SetColor(const int nIdx, const D3DXCOLOR col)
 		return;
 	}
 
-	m_vVtxCol.at(nIdx) = col;
+	m_aVtx[nIdx].col = col;
 }
 
 //========================================================================
@@ -396,9 +310,13 @@ void CLeaf::SetColorWOAlpha(const D3DXCOLOR col)
 {
 	for (int nCntVtx = 0; nCntVtx < m_nNumVtx; nCntVtx++)
 	{
-		m_vVtxCol.at(nCntVtx).r = col.r;
-		m_vVtxCol.at(nCntVtx).g = col.g;
-		m_vVtxCol.at(nCntVtx).b = col.b;
+		D3DXCOLOR colX = m_aVtx[nCntVtx].col;
+
+		colX.r = col.r;
+		colX.g = col.g;
+		colX.b = col.b;
+
+		m_aVtx[nCntVtx].col = colX;
 	}
 }
 
@@ -423,6 +341,65 @@ void CLeaf::HeightCalc(D3DXMATRIX mtxParent)
 
 	// 座標を設定
 	m_pos.y = fHeight;
+}
+
+//========================================================================
+// 頂点データを設定
+//========================================================================
+void CLeaf::SetVertex(D3DXMATRIX mtxParent, VERTEX_3D* pVtx)
+{
+	// マトリックスを計算
+	D3DXMATRIX mtxWorld = MatrixCalc(mtxParent);
+
+	for (int nCntVtx = 0; nCntVtx < NUM_VTX; nCntVtx++)
+	{
+		// 位置を計算
+		D3DXVECTOR3 pos;
+		D3DXVec3TransformCoord(&pos, &m_aVtx[nCntVtx].pos, &mtxWorld);
+
+		// 頂点情報を設定
+		pVtx->pos = pos;
+		pVtx->nor = m_aVtx[nCntVtx].nor;
+		pVtx->col = m_aVtx[nCntVtx].col;
+		pVtx->tex = m_aVtx[nCntVtx].tex;
+
+		pVtx++;
+	}
+}
+
+//========================================================================
+// 頂点データを設定
+//========================================================================
+void CLeaf::SetVertexPos(D3DXMATRIX mtxParent, VERTEX_3D* pVtx)
+{
+	// マトリックスを計算
+	D3DXMATRIX mtxWorld = MatrixCalc(mtxParent);
+
+	for (int nCntVtx = 0; nCntVtx < NUM_VTX; nCntVtx++)
+	{
+		// 位置を計算
+		D3DXVECTOR3 pos;
+		D3DXVec3TransformCoord(&pos, &m_aVtx[nCntVtx].pos, &mtxWorld);
+
+		// 頂点情報を設定
+		pVtx->pos = pos;
+
+		pVtx++;
+	}
+}
+
+//========================================================================
+// 頂点データを設定
+//========================================================================
+void CLeaf::SetVertexCol(VERTEX_3D* pVtx)
+{
+	for (int nCntVtx = 0; nCntVtx < NUM_VTX; nCntVtx++)
+	{
+		// 色を設定
+		pVtx->col = m_aVtx[nCntVtx].col;
+
+		pVtx++;
+	}
 }
 
 //========================================================================

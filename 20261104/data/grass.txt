@@ -40,7 +40,7 @@ END_GRASSSET
 # 初期色の設定
 #---------------------------------------
 COLORSET
-	NUM_COLOR = 4
+	NUM_COLOR = 2
 	DEFAULT = 0.8945 0.8603 0.641 1.0
 	
 	COLOR
@@ -50,16 +50,6 @@ COLORSET
 
 	COLOR
 		INDEX = 2
-		COL = 0.8958 0.8679 0.641 0.0
-	END_COLOR
-
-	COLOR
-		INDEX = 3
-		COL = 0.8958 0.8679 0.641 0.0
-	END_COLOR
-
-	COLOR
-		INDEX = 4
 		COL = 0.8958 0.8679 0.641 0.0
 	END_COLOR
 

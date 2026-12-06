@@ -42,6 +42,7 @@ public:
 	void Random(const int nValue);
 
 private:
+	LPDIRECT3DVERTEXBUFFER9 m_pVtxBuff;		// 頂点バッファへのポインタ
 	std::vector<CGrass*> m_vpGrass;			// 草
 	int m_nNumGrass;						// 草の数
 };
