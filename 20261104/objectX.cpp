@@ -131,7 +131,6 @@ CObjectX::CObjectX(const int nPriority) :CObject(nPriority)
 	m_nIdxModel = -1;
 	memset(&m_aTexture[0], -1, sizeof m_aTexture);
 	m_pStrFileName = nullptr;
-	m_pParent = nullptr;
 	m_VtxMax = DEFAULT_VECTOR3;
 	m_VtxMin = DEFAULT_VECTOR3;
 	m_pos = DEFAULT_VECTOR3;
@@ -388,14 +387,6 @@ void CObjectX::Draw(void)
 	D3DXMatrixTranslation(&mtxTrans, m_pos.x, m_pos.y, m_pos.z);
 	D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxTrans);
 
-	if (m_pParent != nullptr)
-	{// NULLチェック
-		D3DXMATRIX mtxParent = m_pParent->GetMatrix();
-
-		// 親とマトリックスを掛け合わせる
-		D3DXMatrixMultiply(&m_mtxWorld, &m_mtxWorld, &mtxParent);
-	}
-
 	// ワールドマトリックスの設定
 	pDevice->SetTransform(D3DTS_WORLD, &m_mtxWorld);
 
@@ -578,19 +569,6 @@ void CObjectX::BindModel(const int nIdxModel)
 }
 
 //========================================================================
-// 親を設定
-//========================================================================
-void CObjectX::SetParent(CObject* pParent)
-{
-	if (pParent == nullptr)
-	{// NULLチェック
-		return;
-	}
-
-	m_pParent = pParent;
-}
-
-//========================================================================
 // 位置設定
 //========================================================================
 void CObjectX::SetPosition(const D3DXVECTOR3 pos)
@@ -686,14 +664,6 @@ void CObjectX::HeightCalc(void)
 	D3DXVECTOR2 polygonIdxW = { -1.0f,-1.0f };		// ポリゴン番号
 	float fHeight = 0.0f;
 	D3DXVECTOR3 pos = m_pos;		// ワールド座標
-
-	if (m_pParent != nullptr)
-	{// NULLチェック
-		D3DXMATRIX mtxParent = m_pParent->GetMatrix();
-
-		// ワールド座標に変換
-		D3DXVec3TransformCoord(&pos, &m_pos, &mtxParent);
-	}
 
 	// ポリゴン番号を取得
 	polygonIdxM = CManager::GetMap()->GetPolygonIdx(pos);

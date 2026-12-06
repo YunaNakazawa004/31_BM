@@ -21,25 +21,17 @@
 #define GRASS_COLOR		(D3DXCOLOR(0.606f, 0.8124f, 0.2492f, 1.0f))			// 緑地の色
 
 //************************************************************************
+// 前方宣言
+//************************************************************************
+class CLeaf;
+
+//************************************************************************
 // 草クラス
 //************************************************************************
-class CGrass : public CObject
+class CGrass
 {
 public:
-	// 草一本
-	typedef struct
-	{
-		CObjectX* pGrass;		// 草オブジェクト
-		std::vector<D3DXVECTOR3> vVtxPos;	// 頂点座標
-		std::vector<D3DXCOLOR> vVtxCol;		// 頂点カラー
-		int nNumVtx;						// 頂点数
-		float fShake;						// 常時揺れ
-		D3DXVECTOR3 rotOff;					// 向きのオフセット
-		D3DXVECTOR3 rotShake;				// 常時揺れの向き
-		D3DXVECTOR3 rotColl;				// 当たり判定揺れの向き
-	}Grass;
-
-	CGrass(const int nPriority = PRIORITY_3);
+	CGrass();
 	~CGrass();
 
 	static HRESULT Load(void);
@@ -56,32 +48,31 @@ public:
 	D3DXMATRIX GetMatrix(void) { return m_mtxWorld; }
 	float GetRadius(void) { return m_fRadius; }
 	int GetNum(void) { return m_nNumGrass; }
-	Grass* GetGrass(int nIdx) { return m_vpGrass.at(nIdx); }
 
 	void SetColor(D3DXCOLOR col);
 	void SetColorWOAlpha(D3DXCOLOR col);
-	void SetColorGrass(const int nIdxGrass, D3DXCOLOR col);
-	void SetColorVtx(const int nIdxVtx, D3DXCOLOR col);
 	D3DXCOLOR GetColor(void) { return m_col; }
 
-	void SetUpdate(const bool bUpdate);
+	bool GetUpdate(void) { return m_bUpdate; }
 
 	void Collision(const D3DXVECTOR3 pos);
 
-	void SetData(void);
 	static HRESULT ReadData(const char* pFilename);
 
 private:
 
-	static int m_aIdxModel[NUM_GRASS];		// 草モデルのインデックス
-	static std::vector<Grass*> m_vpInfo;	// 草情報
-	static int m_nNumGrass;					// 一個あたりの草の数
-	D3DXVECTOR3 m_pos;			// 基準の位置
-	D3DXVECTOR3 m_rot;			// 向き
-	D3DXMATRIX m_mtxWorld;		// ワールドマトリックス
-	D3DXCOLOR m_col;			// 草の色
-	float m_fRadius;			// 半径
-	std::vector<Grass*> m_vpGrass;		// 草一本
+	static int m_aIdxModel[NUM_GRASS];				// 草モデルのインデックス
+	static std::vector<int> m_vModelInfo;			// 草のモデル情報
+	static std::vector<D3DXVECTOR3> m_vPosInfo;		// 草の位置情報
+	static std::vector<D3DXVECTOR3> m_vRotInfo;		// 草の向き情報
+	static int m_nNumGrass;							// 一個あたりの草の数
+	D3DXVECTOR3 m_pos;					// 基準の位置
+	D3DXVECTOR3 m_rot;					// 向き
+	D3DXMATRIX m_mtxWorld;				// ワールドマトリックス
+	D3DXCOLOR m_col;					// 草の色
+	float m_fRadius;					// 半径
+	bool m_bUpdate;						// 更新の可否
+	std::vector<CLeaf*> m_vpGrass;		// 草一本
 };
 
 #endif

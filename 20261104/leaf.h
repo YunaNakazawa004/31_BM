@@ -12,57 +12,72 @@
 #include <vector>
 
 //************************************************************************
+// マクロ定義
+//************************************************************************
+#define MAX_LEAF_TEXTURE		(16)		// 葉の最大テクスチャ
+
+//************************************************************************
 // 葉クラス
 //************************************************************************
 class CLeaf
 {
 public:
 	CLeaf();
-	virtual ~CLeaf();
+	~CLeaf();
 
-	static HRESULT Load(const char* pFilename);
-	static void Unload(void);
-	static void SetModelFile(const char* pFilename) { m_Filename = pFilename; }
-	static CLeaf* Create(const int nMax);
-	HRESULT Init(const int nMax);
+	static CLeaf* Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const int nIdxModel);
+	HRESULT Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot);
 	void Uninit(void);
 	void Update(void);
-	void Draw(void);
+	void Draw(D3DXMATRIX mtxParent);
 
-	void Set(const D3DXVECTOR3 pos);
+	void BindModel(const int nIdxModel) { m_nIdxModel = nIdxModel; }
 
-	void Random(const int nValue);
-	bool CollisionAll(const D3DXVECTOR3 pos, const float fRadius, const bool bMe);
-	void Collision(const D3DXVECTOR3 pos, const int nIdx);
+	void SetMtxWorld(D3DXMATRIX mtxWorld) { m_mtxWorld = mtxWorld; }
+	D3DXMATRIX GetMtxWorld(void) { return m_mtxWorld; }
+	void SetPosition(const D3DXVECTOR3 pos);
+	D3DXVECTOR3 GetPosition(void) { return m_pos; }
+	void SetRotation(const D3DXVECTOR3 rot);
+	D3DXVECTOR3 GetRotation(void) { return m_rot; }
+	void SetRotColl(const D3DXVECTOR3 rotColl);
+	D3DXVECTOR3 GetRotColl(void) { return m_rotColl; }
+	void SetScale(const D3DXVECTOR3 scale);
+	D3DXVECTOR3 GetScale(void) { return m_scale; }
+	D3DXVECTOR3 GetVtxMax(void) { return m_VtxMax; }
+	D3DXVECTOR3 GetVtxMin(void) { return m_VtxMin; }
+	void SetColor(const D3DXCOLOR col);
+	void SetColor(const int nIdx, const D3DXCOLOR col);
+	void SetColorWOAlpha(const D3DXCOLOR col);
+	void SetDisp(const bool bDisp) { m_bDisp = bDisp; }
+	void SwapDisp(void) { m_bDisp = m_bDisp ? false : true; }
 
-	void SetStartFlow(const D3DXVECTOR3 start, const D3DXVECTOR3 rot);
-	void Flow(void);
+	void HeightCalc(D3DXMATRIX mtxParent);
 
-	void Reset(void);
+	int GetColorOff(void);
+	HRESULT GetVtx(void);
+	void SetVtxColor(void);
+
+	static HRESULT ReadData(const char* pFilename);
 
 private:
-	static const char* m_Filename;			// ファイル名
-	static int m_nIdxTexture;				// テクスチャのインデックス
-	LPDIRECT3DVERTEXBUFFER9 m_pVtxBuff;		// 頂点バッファへのポインタ
-	LPDIRECT3DINDEXBUFFER9 m_pIdxBuff;		// インデックスバッファへのポインタ
-	int m_nMax;								// 最大数
-	int m_nNumUse;							// 使用数
-	std::vector<D3DXMATRIX> m_vMtxWorld;	// ワールドマトリックス
-	std::vector<D3DXVECTOR3> m_vPos;		// 位置
-	std::vector<D3DXVECTOR3> m_vRot;		// 向き
-	std::vector<D3DXVECTOR3> m_vRotShake;	// 揺れる向き
-	std::vector<D3DXVECTOR3> m_vRotOff;		// 向きのオフセット
-	std::vector<D3DXVECTOR3> m_vRotOffW;	// 風による向きのオフセット
-	std::vector<D3DXCOLOR> m_vCol;			// 色
-	std::vector<float> m_vfRadius;			// 半径
-	std::vector<float> m_vfShake;			// 揺れ
-	std::vector<bool> m_vbUpdate;			// 更新するかどうか
-
-	std::vector<D3DXVECTOR2> m_vStart;		// 波紋の開始位置
-	std::vector<D3DXVECTOR2> m_vNor;		// 波紋の指向性
-	std::vector<float> m_vfFlow;			// 波紋の値
-	std::vector<bool> m_vbFinish;			// 波紋が終わったかどうか
-	int m_nNumFlow;							// 波紋の数
+	static std::vector<int> m_vIdxInfo;			// 色情報の頂点番号
+	static D3DXCOLOR m_DefColInfo;				// 既定の色情報
+	static std::vector<D3DXCOLOR> m_vColInfo;	// 各頂点の色情報
+	int m_nIdxModel;					// モデルファイルのインデックス
+	int m_aTexture[MAX_LEAF_TEXTURE];	// モデルのテクスチャ
+	D3DXMATRIX m_mtxWorld;				// ワールドマトリックス
+	D3DXVECTOR3 m_pos;					// 位置
+	D3DXVECTOR3 m_rot;					// 向き
+	D3DXVECTOR3 m_rotShake;				// 常時揺れの向き
+	D3DXVECTOR3 m_rotColl;				// 当たり判定揺れの向き
+	D3DXVECTOR3 m_scale;				// スケール
+	D3DXVECTOR3 m_VtxMax;				// モデルの最大値
+	D3DXVECTOR3 m_VtxMin;				// モデルの最小値
+	bool m_bDisp;						// 表示するかどうか
+	std::vector<D3DXVECTOR3> m_vVtxPos;	// 頂点座標
+	std::vector<D3DXCOLOR> m_vVtxCol;	// 頂点カラー
+	int m_nNumVtx;						// 頂点数
+	float m_fShake;						// 常時揺れ
 };
 
 #endif

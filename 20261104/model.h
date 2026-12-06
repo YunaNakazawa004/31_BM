@@ -24,7 +24,7 @@ public:
 	CModel();
 	~CModel();
 
-	static CModel* Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const char* pFilename);
+	static CModel* Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const int nIdxModel);
 	HRESULT Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot);
 	void Uninit(void);
 	void Update(void);
@@ -32,7 +32,7 @@ public:
 
 	void SetParent(CModel* pModel) { m_pParent = pModel; }
 
-	void BindModel(const char* pStr) { m_pFileName = pStr; }
+	void BindModel(const int nIdxModel) { m_nIdxModel = nIdxModel; }
 
 	D3DXVECTOR3 GetVtxMax(void) { return m_VtxMax; }
 	D3DXVECTOR3 GetVtxMin(void) { return m_VtxMin; }
@@ -45,11 +45,8 @@ public:
 		const float fRadius, const float fHeight);
 
 private:
-	LPD3DXMESH m_pMesh;						// メッシュ(頂点情報)へのポインタ
-	LPD3DXBUFFER m_pBuffMat;				// マテリアルへのポインタ
-	int m_apTexture[MAX_MODEL_TEXTURE];		// テクスチャへのポインタ
-	DWORD m_dwNumMat;						// マテリアルの数
-	const char* m_pFileName;	// モデルファイルの名前
+	int m_nIdxModel;						// モデルファイルのインデックス
+	int m_aTexture[MAX_MODEL_TEXTURE];		// モデルのテクスチャ
 	D3DXVECTOR3 m_VtxMax;		// モデルの最大値
 	D3DXVECTOR3 m_VtxMin;		// モデルの最小値
 	D3DXCOLOR m_col;			// 色

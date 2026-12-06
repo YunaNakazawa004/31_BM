@@ -11,6 +11,7 @@
 #include "input.h"
 #include "texture.h"
 #include "debugproc.h"
+#include "Xmodel.h"
 
 #include "line.h"
 #include "object.h"
@@ -22,7 +23,7 @@
 //========================================================================
 // モデルクラスの生成処理
 //========================================================================
-CModel* CModel::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const char* pFilename)
+CModel* CModel::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const int nIdxModel)
 {
 #ifndef LIST
 	if (CObject::GetNumAll() >= MAX_OBJECT)
@@ -44,7 +45,7 @@ CModel* CModel::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const char*
 	if (pModel != NULL)
 	{// NULLチェック
 		// モデルファイル設定
-		pModel->BindModel(pFilename);
+		pModel->BindModel(nIdxModel);
 
 		// 初期化処理
 		if (FAILED(pModel->Init(pos, rot)))
@@ -68,11 +69,8 @@ CModel* CModel::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const char*
 CModel::CModel()
 {
 	// モデルクラスの値をクリア
-	m_pMesh = NULL;
-	m_pBuffMat = NULL;
-	memset(&m_apTexture[0], -1, sizeof m_apTexture);
-	m_pFileName = NULL;
-	m_dwNumMat = 0;
+	m_nIdxModel = -1;
+	memset(&m_aTexture[0], -1, sizeof m_aTexture);
 	m_VtxMax = DEFAULT_VECTOR3;
 	m_VtxMin = DEFAULT_VECTOR3;
 	m_col = COLOR_WHITE;
@@ -96,6 +94,7 @@ HRESULT CModel::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
 	CTexture* pTexture = CManager::GetTexture();			// テクスチャへのポインタ
+	CXModel* pXModel = CManager::GetXModel();				// モデルへのポインタ
 	D3DXMATERIAL* pMat;
 	int nNumVtx;			// 頂点数
 	DWORD dwSizeFVF;		// 頂点フォーマットのサイズ
@@ -108,43 +107,28 @@ HRESULT CModel::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	m_VtxMax = D3DXVECTOR3(-10000.0f, -10000.0f, -10000.0f);
 	m_VtxMin = D3DXVECTOR3(10000.0f, 10000.0f, 10000.0f);
 
-	// Xファイルの読み込み
-	if (FAILED(D3DXLoadMeshFromX(m_pFileName,
-		D3DXMESH_SYSTEMMEM,
-		pDevice,
-		NULL,
-		&m_pBuffMat,
-		NULL,
-		&m_dwNumMat,
-		&m_pMesh)))
-	{// ファイルの読み込みに失敗
-		OutputDebugStringA("! ! ! Xファイルの読み込みに失敗しました ! ! !\n");
-
-		return E_FAIL;
-	}
-
 	// マテリアルデータへのポインタを取得
-	pMat = (D3DXMATERIAL*)m_pBuffMat->GetBufferPointer();
+	pMat = (D3DXMATERIAL*)pXModel->GetBuffMat(m_nIdxModel)->GetBufferPointer();
 
 	// 色を保存
 	m_col = pMat->MatD3D.Diffuse;
 
-	for (int nCntMat = 0; nCntMat < (int)m_dwNumMat; nCntMat++)
+	for (int nCntMat = 0; nCntMat < (int)pXModel->GetNumMat(m_nIdxModel); nCntMat++)
 	{
 		if (pMat[nCntMat].pTextureFilename != NULL)
 		{// テクスチャファイルが存在する
-			m_apTexture[nCntMat] = pTexture->Register(pMat[nCntMat].pTextureFilename);
+			m_aTexture[nCntMat] = pTexture->Register(pMat[nCntMat].pTextureFilename);
 		}
 	}
 
 	// 頂点数を取得
-	nNumVtx = m_pMesh->GetNumVertices();
+	nNumVtx = pXModel->GetMesh(m_nIdxModel)->GetNumVertices();
 
 	// 頂点フォーマットのサイズを取得
-	dwSizeFVF = D3DXGetFVFVertexSize(m_pMesh->GetFVF());
+	dwSizeFVF = D3DXGetFVFVertexSize(pXModel->GetMesh(m_nIdxModel)->GetFVF());
 
 	// 頂点バッファをロック
-	m_pMesh->LockVertexBuffer(D3DLOCK_READONLY, (void**)&pVtxBuff);
+	pXModel->GetMesh(m_nIdxModel)->LockVertexBuffer(D3DLOCK_READONLY, (void**)&pVtxBuff);
 
 	for (int nCntVtx = 0; nCntVtx < nNumVtx; nCntVtx++)
 	{
@@ -184,7 +168,7 @@ HRESULT CModel::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	}
 
 	// 頂点バッファをアンロック
-	m_pMesh->UnlockVertexBuffer();
+	pXModel->GetMesh(m_nIdxModel)->UnlockVertexBuffer();
 
 	return S_OK;
 }
@@ -194,26 +178,6 @@ HRESULT CModel::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 //========================================================================
 void CModel::Uninit(void)
 {
-	// メッシュの破棄
-	if (m_pMesh != NULL)
-	{
-		m_pMesh->Release();
-		m_pMesh = NULL;
-	}
-
-	// マテリアルの破棄
-	if (m_pBuffMat != NULL)
-	{
-		m_pBuffMat->Release();
-		m_pBuffMat = NULL;
-	}
-
-	// テクスチャの破棄
-	for (int nCntModel = 0; nCntModel < MAX_MODEL_TEXTURE; nCntModel++)
-	{
-		m_apTexture[nCntModel] = -1;
-	}
-
 	// 終了処理
 	CPart::Uninit();
 }
@@ -239,6 +203,7 @@ void CModel::Draw(void)
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
 	CTexture* pTexture = CManager::GetTexture();			// テクスチャへのポインタ
+	CXModel* pXModel = CManager::GetXModel();				// モデルへのポインタ
 	D3DXMATRIX mtxRot, mtxTrans, mtxScale, mtxWorld;		// 計算用マトリックス
 	D3DXMATRIX mtxParent;									// 親のマトリックス
 	D3DMATERIAL9 matDef;									// 現在のマテリアル保存用
@@ -275,9 +240,9 @@ void CModel::Draw(void)
 	pDevice->GetMaterial(&matDef);
 
 	// マテリアルデータへのポインタを取得
-	pMat = (D3DXMATERIAL*)m_pBuffMat->GetBufferPointer();
+	pMat = (D3DXMATERIAL*)pXModel->GetBuffMat(m_nIdxModel)->GetBufferPointer();
 
-	for (int nCntMat = 0; nCntMat < (int)m_dwNumMat; nCntMat++)
+	for (int nCntMat = 0; nCntMat < (int)pXModel->GetNumMat(m_nIdxModel); nCntMat++)
 	{
 		// 色保存用
 		D3DXCOLOR MatCol = pMat->MatD3D.Diffuse;
@@ -292,10 +257,10 @@ void CModel::Draw(void)
 		pMat->MatD3D.Diffuse = MatCol;
 
 		// テクスチャの設定
-		pDevice->SetTexture(0, pTexture->GetAddress(m_apTexture[nCntMat]));
+		pDevice->SetTexture(0, pTexture->GetAddress(m_aTexture[nCntMat]));
 
 		// モデルパーツの描画
-		m_pMesh->DrawSubset(nCntMat);
+		pXModel->GetMesh(m_nIdxModel)->DrawSubset(nCntMat);
 	}
 
 	// 保存していたマテリアルを戻す

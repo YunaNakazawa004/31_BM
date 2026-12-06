@@ -41,7 +41,6 @@ public:
 
 	void BindModel(const int nIdxModel);
 	int GetModel(void) { return m_nIdxModel; }
-	void SetParent(CObject* pParent);
 
 	void SetPosition(const D3DXVECTOR3 pos);
 	D3DXVECTOR3 GetPosition(void) { return m_pos; }
@@ -73,7 +72,6 @@ private:
 	int m_nIdxModel;						// モデルのインデックス
 	int m_aTexture[MAX_MODEL_TEXTURE];		// テクスチャのインデックス
 	const char* m_pStrFileName;				// モデルファイルの名前
-	CObject* m_pParent;						// 親オブジェクト
 	D3DXVECTOR3 m_VtxMax;					// モデルの最大値
 	D3DXVECTOR3 m_VtxMin;					// モデルの最小値
 	D3DXMATRIX m_mtxWorld;					// ワールドマトリックス

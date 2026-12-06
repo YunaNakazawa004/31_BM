@@ -327,7 +327,6 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	CGrass::Load();
 	CStageManager::Load();
 	CGoal::Load("data\\MODEL\\flower_white.x");
-	CLeaf::Load("data\\TEXTURE\\grass001mono.png");
 	CMap::Load("data\\TEXTURE\\grass.jpg", "data\\TEXTURE\\sand.jpg");
 
 	// バッチ描画エフェクトの生成
@@ -387,13 +386,10 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// 配置オブジェクトの読み込み
 	//CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
 
-	// ファイルから草を読み込み
-	CGrass::ReadData("data\\grass.txt");
-
 	// 草の生成
 	if (m_pGrassManager == nullptr)
 	{// NULLチェック
-		m_pGrassManager = CGrassManager::Create(10000);
+		m_pGrassManager = CGrassManager::Create(30000);
 
 		if (m_pGrassManager == nullptr)
 		{// NULLチェック
@@ -436,7 +432,6 @@ void CManager::Uninit(void)
 	CWater::Unload();
 	CGoal::Unload();
 	CMap::Unload();
-	CLeaf::Unload();
 	CEffectX::Unload();
 	CWind::Unload();
 	CBall::Unload();

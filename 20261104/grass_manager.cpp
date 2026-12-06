@@ -12,6 +12,7 @@
 #include "Xmodel.h"
 #include "debugproc.h"
 
+#include "leaf.h"
 #include "grass.h"
 #include "particleX.h"
 
@@ -55,6 +56,12 @@ CGrassManager* CGrassManager::Create(const int nValue)
 
 	if (pGrassManager != nullptr)
 	{// NULLチェック
+		// ファイルから草を読み込み
+		CLeaf::ReadData("data\\grass.txt");
+
+		// ファイルから草を読み込み
+		CGrass::ReadData("data\\grass.txt");
+
 		// 初期化処理
 		if (FAILED(pGrassManager->Init(nValue)))
 		{// もし失敗した場合
@@ -111,6 +118,18 @@ HRESULT CGrassManager::Init(const int nValue)
 //========================================================================
 void CGrassManager::Uninit(void)
 {
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		if (m_vpGrass.at(nCntGrass) != nullptr)
+		{// NULLチェック
+			// 終了処理
+			m_vpGrass.at(nCntGrass)->Uninit();
+
+			delete m_vpGrass.at(nCntGrass);
+			m_vpGrass.at(nCntGrass) = nullptr;
+		}
+	}
+
 	// 自分自身を破棄
 	CObject::Release();
 }
@@ -120,6 +139,11 @@ void CGrassManager::Uninit(void)
 //========================================================================
 void CGrassManager::Update(void)
 {
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		// 更新処理
+		m_vpGrass.at(nCntGrass)->Update();
+	}
 }
 
 //========================================================================
@@ -142,6 +166,7 @@ void CGrassManager::Draw(void)
 			continue;
 		}
 
+		// 描画処理
 		m_vpGrass.at(nCntGrass)->Draw();
 
 		nCnt++;
