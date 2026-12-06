@@ -34,9 +34,9 @@ std::vector<int> CLeaf::m_vIdxInfo;					// 色情報の頂点番号
 D3DXCOLOR CLeaf::m_DefColInfo = COLOR_WHITE;		// 既定の色情報
 std::vector<D3DXCOLOR> CLeaf::m_vColInfo;			// 各頂点の色情報
 const D3DXVECTOR3 CLeaf::m_aDefPos[NUM_VTX] = {		// 既定の頂点位置
-	{D3DXVECTOR3(0.0f, 5.0f, 0.0f) },
-	{D3DXVECTOR3(1.0f, 0.0f, 0.0f) },
-	{D3DXVECTOR3(-1.0f, 0.0f, 0.0f) },
+	{D3DXVECTOR3(0.0f, 8.0f, 0.0f) },
+	{D3DXVECTOR3(1.5f, 0.0f, 0.0f) },
+	{D3DXVECTOR3(-1.5f, 0.0f, 0.0f) },
 };
 
 //========================================================================
@@ -95,7 +95,6 @@ CLeaf::CLeaf()
 	m_rotShake = DEFAULT_VECTOR3;
 	m_rotColl = DEFAULT_VECTOR3;
 	m_scale = DEFAULT_VECTOR3;
-	m_bDisp = true;
 	memset(&m_aVtx[0], 0, sizeof m_aVtx);
 	m_vVtxPos.clear();
 	m_vVtxCol.clear();
@@ -178,11 +177,10 @@ void CLeaf::Update(void)
 	// ゆらゆら
 	m_fShake += SHAKE_SPEED;
 	m_rotShake.x += sinf(m_fShake) * SHAKE_VALUE;
-	//m_rotShake.z += sinf(m_fShake) * SHAKE_VALUE;
 
 	// 当たり判定を元に戻す
-	m_rotColl.x += (0.0f - m_rotColl.x) * 0.05f;
-	m_rotColl.z += (0.0f - m_rotColl.z) * 0.05f;
+	m_rotColl.x += (0.0f - m_rotColl.x) * 0.005f;
+	m_rotColl.z += (0.0f - m_rotColl.z) * 0.005f;
 }
 
 //========================================================================
@@ -190,10 +188,6 @@ void CLeaf::Update(void)
 //========================================================================
 void CLeaf::Draw(D3DXMATRIX mtxParent)
 {
-	if (m_bDisp == false)
-	{// 表示しない場合
-		return;
-	}
 }
 
 //========================================================================
@@ -370,16 +364,19 @@ void CLeaf::SetVertex(D3DXMATRIX mtxParent, VERTEX_3D* pVtx)
 //========================================================================
 // 頂点データを設定
 //========================================================================
-void CLeaf::SetVertexPos(D3DXMATRIX mtxParent, VERTEX_3D* pVtx)
+void CLeaf::SetVertexPos(D3DXMATRIX mtxParent, VERTEX_3D* pVtx, bool bCalc)
 {
-	// マトリックスを計算
-	D3DXMATRIX mtxWorld = MatrixCalc(mtxParent);
+	if (bCalc == true)
+	{// 計算するときだけ
+		// マトリックスを計算
+		MatrixCalc(mtxParent);
+	}
 
 	for (int nCntVtx = 0; nCntVtx < NUM_VTX; nCntVtx++)
 	{
 		// 位置を計算
 		D3DXVECTOR3 pos;
-		D3DXVec3TransformCoord(&pos, &m_aVtx[nCntVtx].pos, &mtxWorld);
+		D3DXVec3TransformCoord(&pos, &m_aVtx[nCntVtx].pos, &m_mtxWorld);
 
 		// 頂点情報を設定
 		pVtx->pos = pos;

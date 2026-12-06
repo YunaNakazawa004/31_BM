@@ -18,6 +18,7 @@
 #include "line.h"
 #include "sand.h"
 #include "bird.h"
+#include "ball.h"
 #include "meshorbit.h"
 #include "leaf.h"
 #include "map.h"
@@ -125,7 +126,6 @@ CWind::CWind(const int nPriority) :CObjectX(nPriority)
 	m_fAngle = 0.0f;
 	m_fAffect = 0.0f;
 	m_pBird = nullptr;
-	m_pMeshOrbit = nullptr;
 	m_fFlow = 0.0f;
 	m_randPos = DEFAULT_VECTOR3;
 	m_nCounter = 0;
@@ -269,9 +269,10 @@ void CWind::Update(void)
 		m_pBird->SetPosition(D3DXVECTOR3(pos.x, pos.y + 100.0f, pos.z));
 		m_pBird->SetRotation(rot);
 
-		if (m_nCounter % 100 == 0)
+		if (m_nCounter % 100 == 0 && m_nCounter != 0)
 		{// ˆê’èŠÔŠu
-			// •—‚É‚æ‚Á‚Ä‘‚ð“®‚©‚·
+			// ‘‚Æ‚Ì“–‚½‚è”»’è—p‚Ì‹…‚ð¶¬
+			CBall::Create(pos, 50.0f, 0.0f, 0.0f, false, 0.01f, D3DXVECTOR3(0.0f, rot.y + D3DX_PI, 0.0f), true);
 		}
 	}
 
@@ -287,21 +288,6 @@ void CWind::Update(void)
 
 	// ‹OÕ‚ðŒvŽZ
 	D3DXMATRIX mtxWorld = MatrixCalc();
-
-	if (m_pMeshOrbit == nullptr)
-	{// Å‰‚Í¶¬
-		m_randPos.x = (float)(rand() % 60 - 30);
-		m_randPos.y = 30.0f;
-		m_randPos.z = (float)(rand() % 60 - 30);
-
-		m_pMeshOrbit = CMeshOrbit::Create(D3DXVECTOR3(m_randPos.x, m_randPos.y + sinf(m_fFlow), m_randPos.z), m_randPos,
-			COLOR_WHITE, COLOR_WHITE, &mtxWorld, nullptr, CObject::TYPE_MESHORBIT, 5);
-	}
-	else
-	{// ‘¶Ý‚·‚é‚È‚ç‚»‚ê‚ðŽg‚¤
-		m_pMeshOrbit->SetPosition(D3DXVECTOR3(m_randPos.x, m_randPos.y + sinf(m_fFlow), m_randPos.z), m_randPos,
-			COLOR_WHITE, COLOR_WHITE, &mtxWorld);
-	}
 
 	if (sinf(m_fFlow) < 0.01f && sinf(m_fFlow) > -0.01f)
 	{// ˆê’èŠÔŠu‚Å

@@ -658,27 +658,15 @@ float CObjectX::GetRadius(void)
 void CObjectX::HeightCalc(void)
 {
 	// 位置を調整
-	float fHeightM = 0.0f;		// 地面の高さ
-	D3DXVECTOR2 polygonIdxM = { -1.0f,-1.0f };		// ポリゴン番号
-	float fHeightW = 0.0f;		// 地面の高さ
-	D3DXVECTOR2 polygonIdxW = { -1.0f,-1.0f };		// ポリゴン番号
-	float fHeight = 0.0f;
+	float fHeight = 0.0f;		// 地面の高さ
+	D3DXVECTOR2 polygonIdx = { -1.0f,-1.0f };		// ポリゴン番号
 	D3DXVECTOR3 pos = m_pos;		// ワールド座標
 
 	// ポリゴン番号を取得
-	polygonIdxM = CManager::GetMap()->GetPolygonIdx(pos);
+	polygonIdx = CManager::GetMap()->GetPolygonIdx(pos);
 
 	// 地面の高さを取得
-	fHeightM = CManager::GetMap()->GetHeight(pos, polygonIdxM);
-
-	// ポリゴン番号を取得
-	polygonIdxW = CManager::GetWater()->GetPolygonIdx(pos);
-
-	// 地面の高さを取得
-	fHeightW = CManager::GetWater()->GetHeight(pos, polygonIdxW);
-
-	// 高いほうの高さにする
-	fHeight = (fHeightM > fHeightW) ? fHeightM : fHeightW;
+	fHeight = CManager::GetMap()->GetHeight(pos, polygonIdx);
 
 	// 座標を設定
 	m_pos.y = fHeight;

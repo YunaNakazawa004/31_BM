@@ -42,6 +42,8 @@ public:
 	D3DXVECTOR3 GetRotation(void) { return DEFAULT_VECTOR3; }
 	D3DXMATRIX GetMatrix(void);
 
+	CBall* Collision(const D3DXVECTOR3 pos, const float fRadius, const CBall* pOwn);
+
 private:
 	std::vector<CBall*> m_vpBall;		// 球のインスタンス
 	int m_nNumBall;			// 球の数

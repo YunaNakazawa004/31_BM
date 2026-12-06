@@ -195,9 +195,6 @@ void CGrassManager::Draw(void)
 			continue;
 		}
 
-		// •`‰æˆ—
-		m_vpGrass.at(nCntGrass)->Draw();
-
 		// ’¸“_î•ñ‚ðÝ’è
 		m_vpGrass.at(nCntGrass)->SetVertex(pVtx);
 
@@ -267,7 +264,7 @@ bool CGrassManager::CollisionAll(const D3DXVECTOR3 pos, const float fRadius)
 
 		if ((D3DXVec3Length(&dist) < (m_vpGrass.at(nCntGrass)->GetRadius() + fRadius)))
 		{// ‹ß‚¢‚È‚ç“–‚½‚è”»’è
-			m_vpGrass.at(nCntGrass)->Collision(pos);
+			m_vpGrass.at(nCntGrass)->Collision(pos, fRadius);
 
 			bColl = true;
 		}

@@ -389,7 +389,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// 草の生成
 	if (m_pGrassManager == nullptr)
 	{// NULLチェック
-		m_pGrassManager = CGrassManager::Create(30000);
+		m_pGrassManager = CGrassManager::Create(50000);
 
 		if (m_pGrassManager == nullptr)
 		{// NULLチェック

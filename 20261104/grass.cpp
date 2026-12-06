@@ -25,7 +25,7 @@
 // マクロ定義
 //************************************************************************
 #define RADIUS				(20.0f)				// 半径
-#define COLL_DIST			(m_fRadius * 2.0f)	// 倒れ始める距離
+#define COLL_DIST			(m_fRadius)			// 倒れ始める距離
 
 //************************************************************************
 // 静的メンバ変数宣言
@@ -120,6 +120,7 @@ CGrass::CGrass()
 	m_col = COLOR_WHITE;
 	m_colOld = COLOR_WHITE;
 	m_vpGrass.clear();
+	m_bMove = true;
 }
 
 //========================================================================
@@ -140,6 +141,7 @@ HRESULT CGrass::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, VERTEX_3D* pV
 	m_fRadius = RADIUS;
 	m_col = DEFAULT_COLOR;
 	m_colOld = DEFAULT_COLOR;
+	m_bMove = true;
 
 	// マトリックスを計算
 	D3DXMATRIX mtxRot, mtxTrans;
@@ -191,12 +193,13 @@ void CGrass::Uninit(void)
 //========================================================================
 void CGrass::Update(void)
 {
+	m_bUpdate = false;
+	m_bMove = false;
+
 	// 更新の可否を設定
 	if (CManager::GetCamera()->IsInside(m_pos, m_fRadius) == false ||
 		CManager::GetCamera()->GetDistance(m_pos) > CManager::GetFog()->GetEnd() - 300.0f)
 	{// カメラに映っていない/距離が遠い
-		m_bUpdate = false;
-
 		return;
 	}
 
@@ -207,6 +210,9 @@ void CGrass::Update(void)
 	{// カメラから遠い
 		return;
 	}
+
+	// 動いてる
+	m_bMove = true;
 
 	// 前回の色を保存
 	m_colOld = m_col;
@@ -223,11 +229,6 @@ void CGrass::Update(void)
 //========================================================================
 void CGrass::Draw(void)
 {
-	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
-	{
-		// 描画処理
-		m_vpGrass.at(nCntGrass)->Draw(m_mtxWorld);
-	}
 }
 
 //========================================================================
@@ -261,7 +262,7 @@ void CGrass::SetVertex(VERTEX_3D* pVtx)
 {
 	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
 	{
-		m_vpGrass.at(nCntGrass)->SetVertexPos(m_mtxWorld, pVtx + (nCntGrass * NUM_VTX));
+		m_vpGrass.at(nCntGrass)->SetVertexPos(m_mtxWorld, pVtx + (nCntGrass * NUM_VTX), m_bMove);
 
 		if (m_colOld != m_col)
 		{// 色が変わっている
@@ -273,13 +274,13 @@ void CGrass::SetVertex(VERTEX_3D* pVtx)
 //========================================================================
 // 近づいた場合の処理
 //========================================================================
-void CGrass::Collision(const D3DXVECTOR3 pos)
+void CGrass::Collision(const D3DXVECTOR3 pos, const float fRadius)
 {
 	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
 	{
 		// ローカル変数
 		D3DXVECTOR3 rotColl = m_vpGrass.at(nCntGrass)->GetRotColl();		// 現在の向き
-		D3DXVECTOR3 rotDest;		// 目的の向き
+		D3DXVECTOR3 rotDest = m_vpGrass.at(nCntGrass)->GetRotColl();		// 目的の向き
 		D3DXVECTOR2 dist;			// 距離
 		float fDist;				// 距離
 
@@ -288,25 +289,34 @@ void CGrass::Collision(const D3DXVECTOR3 pos)
 		dist.y = m_pos.z - pos.z;
 		fDist = D3DXVec2Length(&dist);
 
-		if (fDist < COLL_DIST)
+		if (fDist < COLL_DIST + fRadius)
 		{// 近い
 			D3DXVec2Normalize(&dist, &dist);
 
 			// 向きのオフセットに代入
-			rotDest.x = sinf(dist.y) * ((COLL_DIST - fDist) * 0.2f);
-			rotDest.z = sinf(-dist.x) * ((COLL_DIST - fDist) * 0.2f);
-		}
-		else
-		{// 遠い
-			rotDest.x = 0.0f;
-			rotDest.z = 0.0f;
-		}
+			rotDest.x = sinf(fabsf(dist.y)) * (((COLL_DIST + fRadius) - fDist) * 0.1f);
+			rotDest.z = sinf(-dist.x) * (((COLL_DIST + fRadius) - fDist) * 0.2f);
 
-		// X向きを調整
-		CObject::CorrectAngle(&rotDest.x, rotDest.x);
+			if (rotDest.x > D3DX_PI)
+			{// 最大値
+				rotDest.x = D3DX_PI;
+			}
 
-		// Z向きを調整
-		CObject::CorrectAngle(&rotDest.z, rotDest.z);
+			if (rotDest.z > D3DX_PI * 0.75f)
+			{// 最大値
+				rotDest.z = D3DX_PI * 0.75f;
+			}
+			else if (rotDest.z < -D3DX_PI * 0.75f)
+			{// 最小値
+				rotDest.z = -D3DX_PI * 0.75f;
+			}
+
+			// X向きを調整
+			CObject::CorrectAngle(&rotDest.x, rotDest.x);
+
+			// Z向きを調整
+			CObject::CorrectAngle(&rotDest.z, rotDest.z);
+		}
 
 		// 向きを設定
 		rotColl.x += (rotDest.x - rotColl.x) * 0.01f;

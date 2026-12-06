@@ -42,10 +42,10 @@ public:
 
 	static HRESULT Load(const char* pFilename);
 	static void Unload(void);
-	static CBall* Create(const D3DXVECTOR3 pos, const float fRadius,
-		const float fSpeed, const float fSpeedInertia);
-	HRESULT Init(const D3DXVECTOR3 pos, const float fRadius, 
-		const float fSpeed, const float fSpeedInertia);
+	static CBall* Create(const D3DXVECTOR3 pos, const float fRadius, const float fSpeed, const float fSpeedInertia, 
+		const bool bShadow, const float fValueRot = 0.0f, const D3DXVECTOR3 rot = DEFAULT_VECTOR3, const bool bWind = false);
+	HRESULT Init(const D3DXVECTOR3 pos, const float fRadius, const float fSpeed, const float fSpeedInertia,
+		const bool bShadow, const float fValueRot = 0.0f, const D3DXVECTOR3 rot = DEFAULT_VECTOR3, const bool bWind = false);
 	void Uninit(void);
 	void Update(void);
 	void Draw(void);
@@ -68,8 +68,6 @@ public:
 	bool Movement(void);
 	void SubControll(void);
 
-	static CBall* Collision(const D3DXVECTOR3 pos, const float fRadius, const CObject* pOwn);
-
 private:
 	static int m_nIdxModel;		// モデルのインデックス
 	D3DXVECTOR3 m_posOld;		// 前回の位置
@@ -78,6 +76,7 @@ private:
 	D3DXVECTOR3 m_rotOld;		// 前回の向き
 	STATE m_state;				// 状態
 	int m_nCounterState;		// 状態カウンター
+	bool m_bWind;				// 風用かどうか
 
 	CShadowSt* m_pShadowSt;		// ステンシルシャドウ
 

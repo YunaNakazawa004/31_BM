@@ -95,8 +95,8 @@ void CBall::Unload(void)
 //========================================================================
 // 球クラスの生成処理
 //========================================================================
-CBall* CBall::Create(const D3DXVECTOR3 pos, const float fRadius,
-	const float fSpeed, const float fSpeedInertia)
+CBall* CBall::Create(const D3DXVECTOR3 pos, const float fRadius, const float fSpeed, const float fSpeedInertia,
+	const bool bShadow, const float fValueRot, const D3DXVECTOR3 rot, const bool bWind)
 {
 #ifndef LIST
 	if (CObject::GetNumAll() >= MAX_OBJECT)
@@ -121,7 +121,7 @@ CBall* CBall::Create(const D3DXVECTOR3 pos, const float fRadius,
 		pBall->BindModel(m_nIdxModel);
 
 		// 初期化処理
-		if (FAILED(pBall->Init(pos, fRadius, fSpeed, fSpeedInertia)))
+		if (FAILED(pBall->Init(pos, fRadius, fSpeed, fSpeedInertia, bShadow, fValueRot, rot, bWind)))
 		{// もし失敗した場合
 			OutputDebugStringA("! ! ! 球の初期化に失敗しました ! ! !\n");
 
@@ -160,6 +160,7 @@ CBall::CBall(const int nPriority) :CObjectX(nPriority)
 	m_fSpeedInertia = 0.0f;
 	m_fRadius = 0.0f;
 	m_nCounter = 0;
+	m_bWind = false;
 }
 
 //========================================================================
@@ -172,25 +173,26 @@ CBall::~CBall()
 //========================================================================
 // 球クラスの初期化処理
 //========================================================================
-HRESULT CBall::Init(const D3DXVECTOR3 pos, const float fRadius,
-	const float fSpeed, const float fSpeedInertia)
+HRESULT CBall::Init(const D3DXVECTOR3 pos, const float fRadius, const float fSpeed, const float fSpeedInertia,
+	const bool bShadow, const float fValueRot, const D3DXVECTOR3 rot, const bool bWind)
 {
 	// 初期化処理
-	CObjectX::Init(pos, DEFAULT_VECTOR3);
+	CObjectX::Init(pos, rot);
 
 	// 球の初期化
 	m_posOld = DEFAULT_VECTOR3;
 	m_move = DEFAULT_VECTOR3;
-	m_rotDest = D3DXVECTOR3(0.0f, D3DX_PI, 0.0f);
-	m_rotOld = D3DXVECTOR3(1.0f, 0.0f, 0.0f);
+	m_rotDest = rot;
+	m_rotOld = rot;
 	m_state = STATE_NORMAL;
 	m_nCounterState = 0;
 	m_vecAxis = D3DXVECTOR3(1.0f, 0.0f, 0.0f);
-	m_fValueRot = 0.0f;
+	m_fValueRot = fValueRot;
 	m_fSpeedRot = fSpeed;
 	m_fSpeedInertia = fSpeedInertia;
 	m_fRadius = fRadius;
 	m_nCounter = 0;
+	m_bWind = bWind;
 
 	D3DXVECTOR3 scale = CBall::GetScale();
 	scale.x = m_fRadius / DEFAULT_SIZE;
@@ -200,7 +202,7 @@ HRESULT CBall::Init(const D3DXVECTOR3 pos, const float fRadius,
 	SetRotation(D3DXVECTOR3(0.0f, D3DX_PI, 0.0f));
 
 	// ステンシルシャドウを生成
-	if (m_pShadowSt == nullptr)
+	if (m_pShadowSt == nullptr && bShadow == true)
 	{// NULLチェック
 		m_pShadowSt = CShadowSt::Create(pos);
 
@@ -319,24 +321,10 @@ void CBall::Update(void)
 		pos.y = m_fRadius + fHeight;
 	}
 
-	D3DXVECTOR2 move = D3DXVECTOR2(m_move.x, m_move.z);
-
-	// 移動速度に応じてフィードバックエフェクト
-	if (D3DXVec2Length(&move) >= 5.0f)
-	{// 速い
-		// マルチターゲットレンダリングON
-		CManager::GetMTRenderer()->SetMultiRendering(true);
-	}
-	else
-	{// 普通
-		// マルチターゲットレンダリングOFF
-		CManager::GetMTRenderer()->SetMultiRendering(false);
-	}
-
-#ifndef _DEBUG
+//#ifndef _DEBUG
 	// 草との当たり判定
 	CManager::GetGrassManager()->CollisionAll(pos, m_fRadius);
-#endif
+//#endif
 
 	// 移動制限
 	if (pos.x + m_fRadius > CManager::GetLimit().x + CManager::GetCenter().x)
@@ -419,13 +407,29 @@ void CBall::Update(void)
 	D3DXVec3Normalize(&nor, &nor);
 	CLine::Create(pos, pos + (nor * 30.0f), COLOR_BLUE);
 #endif
+
+	if (m_bWind == true)
+	{// 風用の球
+		m_fRadius += 20.0f;
+
+		if (m_nCounter > 100)
+		{// 一定時間で消す
+			// 終了処理
+			Uninit();
+		}
 	}
+}
 
 //========================================================================
 // 球クラスの描画処理
 //========================================================================
 void CBall::Draw(void)
 {
+	if (m_bWind == true)
+	{// 風用は描画しない
+		return;
+	}
+
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
 	D3DXMATRIX mtxWorld;		// 計算用マトリックス
@@ -715,92 +719,4 @@ void CBall::SubControll(void)
 			m_fSpeedInertia = MIN_SPEED_INERTIA;
 		}
 	}
-}
-
-//========================================================================
-// 当たり判定
-//========================================================================
-CBall* CBall::Collision(const D3DXVECTOR3 pos, const float fRadius, const CObject* pOwn)
-{
-	for (int nCntPri = 0; nCntPri < PRIORITY_MAX; nCntPri++)
-	{
-#ifdef LIST
-		CObject* pObj = CObject::GetTop(nCntPri);
-
-		while (pObj != nullptr)
-		{
-			CObject* pObjNext = pObj->GetNext();			// 次のオブジェクトを保存
-			CObject::TYPE type;
-
-			// オブジェクトの種類を取得
-			type = pObj->GetType();
-
-			if (type == CObject::TYPE_BALL)
-			{// 球オブジェクトなら当たり判定する
-				if (pOwn == pObj)
-				{// 自分自身は判定しない
-					pObj = pObjNext;			// 次のオブジェクトを代入
-
-					continue;
-				}
-
-				D3DXVECTOR3 posBall, dist;
-
-				// 球の位置を取得
-				posBall = dynamic_cast<CBall*>(pObj)->GetPosition();
-
-				// 距離を計算
-				dist = pos - posBall;
-
-				if ((D3DXVec3Length(&dist) < dynamic_cast<CBall*>(pObj)->GetRadius() + fRadius))
-				{// 球と重なった
-					return dynamic_cast<CBall*>(pObj);
-				}
-			}
-
-			pObj = pObjNext;			// 次のオブジェクトを代入
-		}
-
-#else
-		for (int nCntObj = 0; nCntObj < MAX_OBJECT; nCntObj++)
-		{
-			CObject* pObj;
-
-			// オブジェクトを取得
-			pObj = GetObject(nCntPri, nCntObj);
-
-			if (pObj != nullptr)
-			{// NULLチェック
-				CObject::TYPE type;
-
-				// オブジェクトの種類を取得
-				type = pObj->GetType();
-
-				if (type == CObject::TYPE_BALL)
-				{// 球オブジェクトなら当たり判定する
-					D3DXVECTOR3 posBalloon, dist;
-
-					// 球の位置を取得
-					posBalloon = dynamic_cast<CBall*>(pObj)->GetPosition();
-
-					// 距離を計算
-					dist = pos - posBalloon;
-
-					if ((D3DXVec3Length(&dist) < dynamic_cast<CBall*>(pObj)->GetRadius() + fRadius))
-					{// 球と重なった
-						if (bOwn == true)
-						{// 球どうしで当たり判定しているとき
-							return dynamic_cast<CBall*>(pObj);
-						}
-
-						pColl = dynamic_cast<CBall*>(pObj);
-			}
-		}
-	}
-}
-
-#endif
-}
-
-	return nullptr;
 }

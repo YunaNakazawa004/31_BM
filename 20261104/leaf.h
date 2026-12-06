@@ -48,12 +48,10 @@ public:
 	void SetColor(const D3DXCOLOR col);
 	void SetColor(const int nIdx, const D3DXCOLOR col);
 	void SetColorWOAlpha(const D3DXCOLOR col);
-	void SetDisp(const bool bDisp) { m_bDisp = bDisp; }
-	void SwapDisp(void) { m_bDisp = m_bDisp ? false : true; }
 
 	void HeightCalc(D3DXMATRIX mtxParent);
 	void SetVertex(D3DXMATRIX mtxParent, VERTEX_3D* pVtx);
-	void SetVertexPos(D3DXMATRIX mtxParent, VERTEX_3D* pVtx);
+	void SetVertexPos(D3DXMATRIX mtxParent, VERTEX_3D* pVtx, bool bCalc);
 	void SetVertexCol(VERTEX_3D* pVtx);
 
 	int GetColorOff(void);
@@ -75,7 +73,6 @@ private:
 	D3DXVECTOR3 m_rotShake;				// 常時揺れの向き
 	D3DXVECTOR3 m_rotColl;				// 当たり判定揺れの向き
 	D3DXVECTOR3 m_scale;				// スケール
-	bool m_bDisp;						// 表示するかどうか
 	VERTEX_3D m_aVtx[NUM_VTX];			// 頂点情報
 	std::vector<D3DXVECTOR3> m_vVtxPos;	// 頂点座標
 	std::vector<D3DXCOLOR> m_vVtxCol;	// 頂点カラー

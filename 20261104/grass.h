@@ -56,7 +56,7 @@ public:
 
 	bool GetUpdate(void) { return m_bUpdate; }
 
-	void Collision(const D3DXVECTOR3 pos);
+	void Collision(const D3DXVECTOR3 pos, const float fRadius);
 
 	static HRESULT ReadData(const char* pFilename);
 
@@ -74,6 +74,7 @@ private:
 	D3DXCOLOR m_colOld;					// 前回の草の色
 	float m_fRadius;					// 半径
 	bool m_bUpdate;						// 更新の可否
+	bool m_bMove;						// 動いているかどうか
 	std::vector<CLeaf*> m_vpGrass;		// 草一本
 };
 

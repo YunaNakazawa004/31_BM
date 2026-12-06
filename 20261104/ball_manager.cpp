@@ -226,7 +226,7 @@ void CBallManager::Update(void)
 				m_vpBall.at(nCntColl)->SetState(CBall::STATE_REFLECT);
 			}
 
-			CBall* pBall = m_vpBall.at(nCntColl)->Collision(m_vpBall.at(nCntColl)->GetPosition(), m_fRadius, m_vpBall.at(nCntColl));
+			CBall* pBall = Collision(m_vpBall.at(nCntColl)->GetPosition(), m_fRadius, m_vpBall.at(nCntColl));
 
 			if (pBall != nullptr)
 			{// 当たっていた
@@ -337,10 +337,10 @@ void CBallManager::Random(const int nValue, const D3DXVECTOR3 center, const floa
 		pos.z = center.z + ((float)(rand() % (int)(fLengthZ ))) - fRadius;
 
 		// 重なり確認
-		if (CBall::Collision(pos, m_fRadius, nullptr) == nullptr)
+		if (Collision(pos, m_fRadius, nullptr) == nullptr)
 		{// ぶつかる距離に球がない
 			// 生成
-			m_vpBall.push_back(CBall::Create(pos, m_fRadius, m_fSpeed, m_fSpeedInertia));
+			m_vpBall.push_back(CBall::Create(pos, m_fRadius, m_fSpeed, m_fSpeedInertia, true));
 			m_nNumBall++;
 		}
 
@@ -374,4 +374,33 @@ D3DXMATRIX CBallManager::GetMatrix(void)
 	D3DXMATRIX mtx;		// 単位行列
 
 	return mtx;
+}
+
+//========================================================================
+// 当たり判定
+//========================================================================
+CBall* CBallManager::Collision(const D3DXVECTOR3 pos, const float fRadius, const CBall* pOwn)
+{
+	for (int nCntBall = 0; nCntBall < m_nNumBall; nCntBall++)
+	{
+		if (pOwn == m_vpBall.at(nCntBall))
+		{// 自分自身は判定しない
+			continue;
+		}
+
+		D3DXVECTOR3 posBall, dist;
+
+		// 球の位置を取得
+		posBall = m_vpBall.at(nCntBall)->GetPosition();
+
+		// 距離を計算
+		dist = pos - posBall;
+
+		if ((D3DXVec3Length(&dist) < m_fRadius + fRadius))
+		{// 球と重なった
+			return m_vpBall.at(nCntBall);
+		}
+	}
+
+	return nullptr;
 }
