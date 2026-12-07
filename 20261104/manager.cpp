@@ -40,6 +40,7 @@
 #include "leaf.h"
 #include "map.h"
 #include "water.h"
+#include "flower.h"
 #include "grass.h"
 #include "grass_manager.h"
 #include "time_manager.h"
@@ -326,8 +327,11 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	CWater::Load();
 	CGrass::Load();
 	CStageManager::Load();
-	CGoal::Load("data\\MODEL\\flower_white.x");
+	CFlower::Load();
+	CGoal::Load("data\\MODEL\\goaltree.x");
 	CMap::Load("data\\TEXTURE\\grass.jpg", "data\\TEXTURE\\sand.jpg");
+	CLeaf::ReadData("data\\grass.txt");
+	CGrass::ReadData("data\\grass.txt");
 
 	// バッチ描画エフェクトの生成
 	if (m_pEffectBatching == nullptr)
@@ -389,7 +393,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// 草の生成
 	if (m_pGrassManager == nullptr)
 	{// NULLチェック
-		m_pGrassManager = CGrassManager::Create(50000);
+		m_pGrassManager = CGrassManager::Create(70000);
 
 		if (m_pGrassManager == nullptr)
 		{// NULLチェック
@@ -399,10 +403,14 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 		}
 	}
 
+	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 500.0f), DEFAULT_VECTOR3);
+	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 700.0f), DEFAULT_VECTOR3);
+	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 900.0f), DEFAULT_VECTOR3);
+
 	// ゴールの生成
 	if (m_pGoal == nullptr)
 	{// NULLチェック
-		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, -3500.0f));
+		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, (GetCenter().z + GetLimit().y) - 1000.0f));
 
 		if (m_pGoal == nullptr)
 		{// NULLチェック
@@ -428,6 +436,7 @@ void CManager::Uninit(void)
 	CObject::ReleaseAll();
 
 	// オブジェクトのモデルを破棄
+	CFlower::Unload();
 	CGrass::Unload();
 	CWater::Unload();
 	CGoal::Unload();
@@ -862,12 +871,12 @@ void CManager::Reset(void)
 	}
 
 	// 配置オブジェクトの読み込み
-	CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
+	//CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
 
 	// 草の生成
 	if (m_pGrassManager == nullptr)
 	{// NULLチェック
-		m_pGrassManager = CGrassManager::Create(5000);
+		m_pGrassManager = CGrassManager::Create(50000);
 
 		if (m_pGrassManager == nullptr)
 		{// NULLチェック
@@ -875,10 +884,14 @@ void CManager::Reset(void)
 		}
 	}
 
+	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 500.0f), DEFAULT_VECTOR3);
+	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 700.0f), DEFAULT_VECTOR3);
+	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 900.0f), DEFAULT_VECTOR3);
+
 	// ゴールの生成
 	if (m_pGoal == nullptr)
 	{// NULLチェック
-		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, -3500.0f));
+		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, (GetCenter().z + GetLimit().y) - 1000.0f));
 
 		if (m_pGoal == nullptr)
 		{// NULLチェック

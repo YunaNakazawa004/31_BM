@@ -30,6 +30,7 @@
 //************************************************************************
 #define DEFAULT_SIZE		(30.0f)			// 基本サイズ
 #define INERTIA				(0.1f)			// 慣性
+#define RADIUS				(500.0f)		// 風の届く範囲
 
 //************************************************************************
 // 静的メンバ変数宣言
@@ -269,21 +270,11 @@ void CWind::Update(void)
 		m_pBird->SetPosition(D3DXVECTOR3(pos.x, pos.y + 100.0f, pos.z));
 		m_pBird->SetRotation(rot);
 
-		if (m_nCounter % 100 == 0 && m_nCounter != 0)
+		if (m_nCounter % 60 == 0 && m_nCounter != 0)
 		{// 一定間隔
 			// 草との当たり判定用の球を生成
 			CBall::Create(pos, 50.0f, 0.0f, 0.0f, false, 0.01f, D3DXVECTOR3(0.0f, rot.y + D3DX_PI, 0.0f), true);
 		}
-	}
-
-	if (m_nCounter % 300 == 0)
-	{// 一定間隔
-		D3DXVECTOR3 posP = GetPosition();
-		posP.x += sinf(m_rotDest.y) * 100.0f;
-		posP.z += cosf(m_rotDest.y) * 100.0f;
-
-		// 砂パーティクル
-		CSand::Create(posP, D3DXVECTOR3(sinf(m_rotDest.y), 0.0f, cosf(m_rotDest.y)), m_fStrength);
 	}
 
 	// 軌跡を計算
@@ -351,7 +342,7 @@ D3DXMATRIX CWind::MatrixCalc(void)
 //========================================================================
 // 風による影響を計算
 //========================================================================
-void CWind::WindAffect(CBall* pBall)
+void CWind::WindAffect(CBall* pBall, D3DXVECTOR3* rotDest, float* fAddValueRot)
 {
 	if (pBall == nullptr)
 	{// NULLチェック
@@ -364,6 +355,8 @@ void CWind::WindAffect(CBall* pBall)
 	D3DXVECTOR3 ballRotDest = pBall->GetRotDest();
 	float fWindAngle = atan2f(m_vec.x, m_vec.z);
 	float fDistAngle = atan2f(distVec.x, distVec.z);
+	*rotDest = pBall->GetRotDest();
+	*fAddValueRot = 0.0f;
 
 	// 角度の計算
 	CorrectAngle(&fWindAngle, fWindAngle - fDistAngle);
@@ -374,17 +367,17 @@ void CWind::WindAffect(CBall* pBall)
 	D3DXVECTOR2 dist = D3DXVECTOR2(GetPosition().x - pBall->GetPosition().x, GetPosition().z - pBall->GetPosition().z);
 	float fDist = D3DXVec2Length(&dist);
 
-	if (fDist > 500.0f)
+	if (fDist > RADIUS)
 	{// 遠すぎる場合は無視
 		return;
 	}
 
 	// 向きを設定
 	ballRotDest.y += (fSumAngle - ballRotDest.y) * m_fAffect;
-	pBall->SetRotDest(ballRotDest);
+	*rotDest = ballRotDest;
 
 	// 回転量を設定
-	pBall->AddValueRot(m_fStrength * 0.0001f * ((500.0f - fDist) * 0.01f));
+	*fAddValueRot = m_fStrength * 0.0001f * ((RADIUS - fDist) * 0.01f);
 }
 
 //========================================================================
@@ -408,21 +401,6 @@ void CWind::StickControll(CInputJoypad::JOYKEY joykey)
 
 		m_move.x += sinf(fAngle + CameraRot.y) * 0.3f;
 		m_move.z += cosf(fAngle + CameraRot.y) * 0.3f;
-
-		if (pInputJoypad->GetStickSlow(0, 10))
-		{// 一定間隔
-			D3DXVECTOR3 posP = GetPosition();
-			posP.x += sinf(m_rotDest.y) * 100.0f;
-			posP.z += cosf(m_rotDest.y) * 100.0f;
-
-			D3DXVECTOR3 nor = m_move;
-			D3DXVec3Normalize(&nor, &nor);
-
-			// 砂パーティクル
-			CSand::Create(posP, nor, m_fStrength);
-
-			m_nCounter = 0;
-		}
 	}
 }
 

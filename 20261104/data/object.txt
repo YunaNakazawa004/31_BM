@@ -10,9 +10,9 @@ SET_SCRIPT
 #---------------------------------------
 FIELDSET
 	FIELDTEXTURE = data\\TEXTURE\\sand.jpg
-	POS = 0.0 0.0 7500.0
+	POS = 0.0 0.0 5000.0
 	SIZE = 500.0 400.0 500.0
-	BLOCK = 5.0 15.0
+	BLOCK = 5.0 10.0
 END_FIELDSET
 
 #---------------------------------------

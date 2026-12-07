@@ -18,6 +18,11 @@
 #include "fog.h"
 
 //************************************************************************
+// マクロ定義
+//************************************************************************
+#define TRANS_COUNT			(30)		// 遷移するカウント
+
+//************************************************************************
 // 静的メンバ変数宣言
 //************************************************************************
 int CStageManager::m_nMapTexIdx[STAGE_MAX][2] = {};			// マップのテクスチャ
@@ -37,8 +42,8 @@ HRESULT CStageManager::Load(void)
 	m_nMapTexIdx[1][1] = pTexture->Register("data\\TEXTURE\\grass.jpg");
 	m_nMapTexIdx[2][0] = pTexture->Register("data\\TEXTURE\\sand.jpg");
 	m_nMapTexIdx[2][1] = pTexture->Register("data\\TEXTURE\\sand.jpg");
-	m_nMapTexIdx[3][0] = pTexture->Register("data\\TEXTURE\\rock.jpg");
-	m_nMapTexIdx[3][1] = pTexture->Register("data\\TEXTURE\\rock.jpg");
+	m_nMapTexIdx[3][0] = pTexture->Register("data\\TEXTURE\\gray.jpg");
+	m_nMapTexIdx[3][1] = pTexture->Register("data\\TEXTURE\\gray.jpg");
 	m_nMapTexIdx[4][0] = pTexture->Register("data\\TEXTURE\\sea.jpg");
 	m_nMapTexIdx[4][1] = pTexture->Register("data\\TEXTURE\\watersurface.jpg");
 	m_nMapTexIdx[5][0] = pTexture->Register("data\\TEXTURE\\sand.jpg");
@@ -70,6 +75,7 @@ CStageManager::CStageManager()
 {
 	// 値のクリア
 	m_stage = 0;
+	m_nTransCounter = 0;
 }
 
 //========================================================================
@@ -86,6 +92,7 @@ HRESULT CStageManager::Init(void)
 {
 	// 初期化
 	m_stage = 0;
+	m_nTransCounter = 0;
 
 	// ステージを設定
 	Set(m_stage);
@@ -110,12 +117,15 @@ void CStageManager::Update(void)
 	CDebugProc* pDebug = CManager::GetDebugProc();
 	CBallManager* pBallManager = CManager::GetBallManager();
 
-	if (pBallManager->GetPosition().z + 100.0f > (CManager::GetLimit().y / (float)STAGE_MAX) * (m_stage + 1))
+	if (pBallManager->GetPosition().z + 30.0f > ((CManager::GetCenter().z + CManager::GetLimit().y) / (float)STAGE_MAX) * (m_stage + 1))
 	{// ステージの境目に到着しそう
 		// フォグを遷移
 		Transition();
 
-		if (pBallManager->GetPosition().z > (CManager::GetLimit().y / (float)STAGE_MAX) * (m_stage + 1))
+		m_nTransCounter++;
+
+		if (pBallManager->GetPosition().z > ((CManager::GetCenter().z + CManager::GetLimit().y) / (float)STAGE_MAX) * (m_stage + 1) &&
+			m_nTransCounter > TRANS_COUNT)
 		{// ステージの境目に到着した
 			m_stage++;		// ステージを進める
 
@@ -147,7 +157,7 @@ void CStageManager::Transition(void)
 	}
 
 	pFog->SetColor(D3DXCOLOR(0.95f, 0.95f, 0.95f, 1.0f));
-	pFog->SetRadiusDest(0.0f, 1000.0f);
+	pFog->SetRadiusDest(0.0f, 500.0f);
 }
 
 //========================================================================
@@ -168,6 +178,9 @@ void CStageManager::Set(const int stage)
 		CManager::GetMap()->SetType(CMap::TYPE_NORMAL);
 	}
 
+	// 遷移カウンターリセット
+	m_nTransCounter = 0;
+
 	// フォグを取得
 	CFog* pFog = CManager::GetFog();
 
@@ -181,7 +194,7 @@ void CStageManager::Set(const int stage)
 	{
 	case STAGE_TUTORIAL:		// チュートリアル
 		pFog->SetColor(D3DXCOLOR(0.8737f, 0.8144f, 0.8956f, 1.0f));
-		pFog->SetRadiusDest(1000.0f, 2000.0f);
+		pFog->SetRadiusDest(300.0f, 1500.0f);
 
 		break;
 
@@ -199,13 +212,13 @@ void CStageManager::Set(const int stage)
 
 	case STAGE_ROCK:			// 岩場
 		pFog->SetColor(D3DXCOLOR(0.702f, 0.702f, 0.702f, 1.0f));
-		pFog->SetRadiusDest(2000.0f, 3000.0f);
+		pFog->SetRadiusDest(1500.0f, 3000.0f);
 
 		break;
 
 	case STAGE_WATER:			// 水場
 		pFog->SetColor(D3DXCOLOR(0.734f, 0.7861f, 0.7979f, 1.0f));
-		pFog->SetRadiusDest(1500.0f, 2500.0f);
+		pFog->SetRadiusDest(1000.0f, 2500.0f);
 
 		break;
 

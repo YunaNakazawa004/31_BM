@@ -57,12 +57,6 @@ CGrassManager* CGrassManager::Create(const int nValue)
 
 	if (pGrassManager != nullptr)
 	{// NULLチェック
-		// ファイルから草を読み込み
-		CLeaf::ReadData("data\\grass.txt");
-
-		// ファイルから草を読み込み
-		CGrass::ReadData("data\\grass.txt");
-
 		// 初期化処理
 		if (FAILED(pGrassManager->Init(nValue)))
 		{// もし失敗した場合

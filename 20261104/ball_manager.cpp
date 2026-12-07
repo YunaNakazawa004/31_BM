@@ -21,6 +21,7 @@
 #include "goal.h"
 #include "map_object.h"
 #include "particleX.h"
+#include "flower.h"
 
 //************************************************************************
 // マクロ定義
@@ -152,34 +153,25 @@ void CBallManager::Update(void)
 
 		for (int nCntBall = 0; nCntBall < m_nNumBall; nCntBall++)
 		{
-			// ゴールとの当たり判定
-			if (CManager::GetGoal()->Collision(m_vpBall.at(nCntBall)->GetPosition(), m_fRadius) == true)
-			{// ゴールした
-				// パーティクル
-				CParticleX::Create("data\\MODEL\\leaf000.x", GetPosition(), 1, 3, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-					D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
-				CParticleX::Create("data\\MODEL\\leaf001.x", GetPosition(), 1, 2, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-					D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
-
-				// 終了処理
-				m_vpBall.at(nCntBall)->Uninit();
-
-				m_vpBall.erase(m_vpBall.begin() + nCntBall);
-				m_nNumBall--;
-
-				nCntBall--;
-
-				continue;
-			}
+			// 花との当たり判定
+			CFlower::Collision(m_vpBall.at(nCntBall)->GetPosition(), m_fRadius);
 
 			if (m_vpBall.at(nCntBall)->GetState() == CBall::STATE_REFLECT)
 			{// 反射状態ならスキップ
 				continue;
 			}
 
+			// 風の影響用の変数
+			D3DXVECTOR3 rotDestL, rotDestR;
+			float fAddValueRotL, fAddValueRotR;
+
 			// 左右の風の影響
-			m_pWindLeft->WindAffect(m_vpBall.at(nCntBall));
-			m_pWindRight->WindAffect(m_vpBall.at(nCntBall));
+			m_pWindLeft->WindAffect(m_vpBall.at(nCntBall), &rotDestL, &fAddValueRotL);
+			m_pWindRight->WindAffect(m_vpBall.at(nCntBall), &rotDestR, &fAddValueRotR);
+
+			// 球に設定
+			m_vpBall.at(nCntBall)->SetRotDest((rotDestL + rotDestR) * 0.5f);
+			m_vpBall.at(nCntBall)->AddValueRot(fAddValueRotL + fAddValueRotR);
 		}
 
 		// 2つの風の中心座標
@@ -230,9 +222,18 @@ void CBallManager::Update(void)
 
 			if (pBall != nullptr)
 			{// 当たっていた
+				CBall* pColl = pBall;						// 当たられた球
+				CBall* pHit = m_vpBall.at(nCntColl);		// 当たった球
+
+				if (pBall->GetPosition().z < m_vpBall.at(nCntColl)->GetPosition().z)
+				{// 自分のほうが奥にいる
+					pColl = m_vpBall.at(nCntColl);
+					pHit = pBall;
+				}
+
 				// 反射する
-				D3DXVECTOR3 posColl = pBall->GetPosition();
-				D3DXVECTOR3 rotColl = pBall->GetRotation();
+				D3DXVECTOR3 posColl = pColl->GetPosition();
+				D3DXVECTOR3 rotColl = pColl->GetRotation();
 
 				// 境界線ベクトル（当たられた球の移動ベクトル）
 				D3DXVECTOR3 vecLine = DEFAULT_VECTOR3;
@@ -283,17 +284,16 @@ void CBallManager::Update(void)
 				D3DXVECTOR3 vecAxis = D3DXVECTOR3(vecMoveRef.z * 1.5f, 0.0f, -(vecMoveRef.x * 1.5f));
 				D3DXVec3Normalize(&vecAxis, &vecAxis);
 
-				m_vpBall.at(nCntColl)->SetMove(D3DXVECTOR3(vecMoveRef.x * 1.5f, 0.0f, vecMoveRef.z * 1.5f));
-				m_vpBall.at(nCntColl)->SetRotDest(D3DXVECTOR3(0.0f, atan2f(vecMoveRef.x, vecMoveRef.z) + D3DX_PI, 0.0f));
-				m_vpBall.at(nCntColl)->SetVecAxis(vecAxis);
+				// 各値を設定
+				pHit->SetMove(D3DXVECTOR3(vecMoveRef.x * 1.5f, 0.0f, vecMoveRef.z * 1.5f));
+				pHit->SetRotDest(D3DXVECTOR3(0.0f, atan2f(vecMoveRef.x, vecMoveRef.z) + D3DX_PI, 0.0f));
+				pHit->SetVecAxis(vecAxis);
 
-				D3DXVECTOR2 vecRef = D3DXVECTOR2(pos.x - pBall->GetPosition().x, pos.z - pBall->GetPosition().z);
-				D3DXVec2Normalize(&vecRef, &vecRef);
-
-				m_vpBall.at(nCntColl)->SetPosition(D3DXVECTOR3(posColl.x + ((m_fRadius * 2.0f) * vecRef.x), pos.y, posColl.z + ((m_fRadius * 2.0f) * vecRef.y * 1.1f)));
+				// 位置を戻す
+				pHit->SetPosition(pHit->GetPosOld());
 
 				// 状態を設定
-				m_vpBall.at(nCntColl)->SetState(CBall::STATE_REFLECT);
+				pHit->SetState(CBall::STATE_REFLECT);
 
 				nCntColl = 0;		// 最初から当たり判定しなおす
 
@@ -303,6 +303,12 @@ void CBallManager::Update(void)
 			nCntColl++;		// ぶつかってないならカウントアップ
 
 		} while (nCntColl < m_nNumBall);
+	}
+
+	// ゴールとの当たり判定
+	if (CManager::GetGoal()->Collision(m_pos, m_fRadius) == true)
+	{// ゴールに近づいた
+		CManager::GetGoal()->SetGoal(GetBallNum());
 	}
 }
 
@@ -403,4 +409,22 @@ CBall* CBallManager::Collision(const D3DXVECTOR3 pos, const float fRadius, const
 	}
 
 	return nullptr;
+}
+
+//========================================================================
+// 画面に映っている数を求める
+//========================================================================
+int CBallManager::GetBallNum(void)
+{
+	int nNumBall = 0;
+
+	for (int nCntBall = 0; nCntBall < m_nNumBall; nCntBall++)
+	{
+		if (m_vpBall.at(nCntBall)->GetUpdate() == true)
+		{// カメラに映っている
+			nNumBall++;
+		}
+	}
+
+	return nNumBall;
 }

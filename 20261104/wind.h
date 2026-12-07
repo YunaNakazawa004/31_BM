@@ -36,7 +36,7 @@ public:
 
 	D3DXMATRIX MatrixCalc(void);
 
-	void WindAffect(CBall* pBall);
+	void WindAffect(CBall* pBall, D3DXVECTOR3* rotDest, float* fAddValueRot);
 	void StickControll(CInputJoypad::JOYKEY joykey);
 	void AutoMove(const D3DXVECTOR3 move);
 	void RandomRot(const float fValue);

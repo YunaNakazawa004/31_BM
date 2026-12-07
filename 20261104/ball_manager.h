@@ -44,6 +44,8 @@ public:
 
 	CBall* Collision(const D3DXVECTOR3 pos, const float fRadius, const CBall* pOwn);
 
+	int GetBallNum(void);
+
 private:
 	std::vector<CBall*> m_vpBall;		// 球のインスタンス
 	int m_nNumBall;			// 球の数

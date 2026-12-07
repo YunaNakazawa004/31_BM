@@ -321,10 +321,8 @@ void CBall::Update(void)
 		pos.y = m_fRadius + fHeight;
 	}
 
-//#ifndef _DEBUG
 	// ‘‚Æ‚Ì“–‚½‚è”»’è
 	CManager::GetGrassManager()->CollisionAll(pos, m_fRadius);
-//#endif
 
 	// ˆÚ“®§ŒÀ
 	if (pos.x + m_fRadius > CManager::GetLimit().x + CManager::GetCenter().x)
@@ -412,7 +410,7 @@ void CBall::Update(void)
 	{// •——p‚Ì‹…
 		m_fRadius += 20.0f;
 
-		if (m_nCounter > 100)
+		if (m_nCounter > 50)
 		{// ˆê’èŽžŠÔ‚ÅÁ‚·
 			// I—¹ˆ—
 			Uninit();

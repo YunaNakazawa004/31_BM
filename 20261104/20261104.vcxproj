@@ -159,6 +159,7 @@
     <ClCompile Include="fallentree.cpp" />
     <ClCompile Include="field.cpp" />
     <ClCompile Include="file.cpp" />
+    <ClCompile Include="flower.cpp" />
     <ClCompile Include="fog.cpp" />
     <ClCompile Include="goal.cpp" />
     <ClCompile Include="grass.cpp" />
@@ -228,6 +229,7 @@
     <ClInclude Include="fallentree.h" />
     <ClInclude Include="field.h" />
     <ClInclude Include="file.h" />
+    <ClInclude Include="flower.h" />
     <ClInclude Include="fog.h" />
     <ClInclude Include="goal.h" />
     <ClInclude Include="grass.h" />

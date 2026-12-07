@@ -40,11 +40,16 @@ public:
 
 	bool Collision(const D3DXVECTOR3 pos, const float fRadius);
 
+	void SetGoal(const int nGrow);
+
 private:
 	static int m_nIdxModel;		// モデルのインデックス
 	float m_fRadius;			// 半径
 	int m_nCounter;				// 汎用カウンター
 	int m_nNearVtx;				// マップ上の頂点
+	CObjectX* m_pLeaf;			// 葉部分
+	bool m_bGoal;				// ゴール
+	int m_nGrow;				// 成長度
 };
 
 #endif

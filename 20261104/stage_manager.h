@@ -44,6 +44,7 @@ public:
 private:
 	static int m_nMapTexIdx[STAGE_MAX][2];		// マップのテクスチャ
 	int m_stage;				// 現在のステージ
+	int m_nTransCounter;		// 遷移カウンター
 };
 
 #endif

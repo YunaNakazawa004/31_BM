@@ -43,9 +43,11 @@ public:
 	static HRESULT Load(const char* pFilename);
 	static void Unload(void);
 	static CBall* Create(const D3DXVECTOR3 pos, const float fRadius, const float fSpeed, const float fSpeedInertia, 
-		const bool bShadow, const float fValueRot = 0.0f, const D3DXVECTOR3 rot = DEFAULT_VECTOR3, const bool bWind = false);
+		const bool bShadow, const float fValueRot = 0.0f, const D3DXVECTOR3 rot = D3DXVECTOR3(0.0f, D3DX_PI, 0.0f), 
+		const bool bWind = false);
 	HRESULT Init(const D3DXVECTOR3 pos, const float fRadius, const float fSpeed, const float fSpeedInertia,
-		const bool bShadow, const float fValueRot = 0.0f, const D3DXVECTOR3 rot = DEFAULT_VECTOR3, const bool bWind = false);
+		const bool bShadow, const float fValueRot = 0.0f, const D3DXVECTOR3 rot = D3DXVECTOR3(0.0f, D3DX_PI, 0.0f), 
+		const bool bWind = false);
 	void Uninit(void);
 	void Update(void);
 	void Draw(void);

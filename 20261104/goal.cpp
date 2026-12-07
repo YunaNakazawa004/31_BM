@@ -23,7 +23,8 @@
 //************************************************************************
 // マクロ定義
 //************************************************************************
-#define RADIUS		(30.0f)			// 半径
+#define RADIUS		(100.0f)								// 半径
+#define LEAFSIZE	(D3DXVECTOR3(12.0f, 15.0f, 12.0f))		// 葉のサイズ
 
 //************************************************************************
 // 静的メンバ変数宣言
@@ -115,6 +116,9 @@ CGoal::CGoal(const int nPriority) :CObjectX(nPriority)
 	m_fRadius = 0.0f;
 	m_nCounter = 0;
 	m_nNearVtx = 0;
+	m_pLeaf = nullptr;
+	m_bGoal = false;
+	m_nGrow = 0;
 }
 
 //========================================================================
@@ -135,11 +139,22 @@ HRESULT CGoal::Init(const D3DXVECTOR3 pos)
 	// ゴールの初期化
 	m_fRadius = RADIUS;
 	m_nCounter = 0;
+	m_bGoal = false;
+	m_nGrow = 0;
 
 	// 位置を調整
 	HeightCalc();
 
 	m_nNearVtx = CManager::GetMap()->GetNearestVtx(GetPosition(), m_fRadius);
+
+	// 葉を生成
+	if (m_pLeaf == nullptr)
+	{// NULLチェック
+		m_pLeaf = CObjectX::Create(D3DXVECTOR3(pos.x, pos.y + 400.0f, pos.z), DEFAULT_VECTOR3,
+			CObject::TYPE_GOAL, "data\\MODEL\\goalleaf.x", 3);
+
+		m_pLeaf->SetScale(D3DXVECTOR3(12.0f, 15.0f, 12.0f));
+	}
 
 	return S_OK;
 }
@@ -158,6 +173,15 @@ void CGoal::Uninit(void)
 //========================================================================
 void CGoal::Update(void)
 {
+	if (m_bGoal == true)
+	{// ゴールした
+		if (m_nCounter <= m_nGrow)
+		{// 目標の成長度に到達してないとき
+			m_pLeaf->SetScale((LEAFSIZE - m_pLeaf->GetScale()) * ((float)m_nCounter / (float)m_nGrow));
+
+			m_nCounter++;
+		}
+	}
 }
 
 //========================================================================
@@ -183,9 +207,18 @@ bool CGoal::Collision(const D3DXVECTOR3 pos, const float fRadius)
 			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
 		CParticleX::Create("data\\MODEL\\leaf001.x", GetPosition(), 1, 2, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
 			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
-	
+
 		return true;
 	}
 
 	return false;
+}
+
+//========================================================================
+// ゴールを設定
+//========================================================================
+void CGoal::SetGoal(const int nGrow)
+{
+	m_bGoal = true;
+	m_nGrow = nGrow;
 }

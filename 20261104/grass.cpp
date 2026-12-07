@@ -297,18 +297,18 @@ void CGrass::Collision(const D3DXVECTOR3 pos, const float fRadius)
 			rotDest.x = sinf(fabsf(dist.y)) * (((COLL_DIST + fRadius) - fDist) * 0.1f);
 			rotDest.z = sinf(-dist.x) * (((COLL_DIST + fRadius) - fDist) * 0.2f);
 
-			if (rotDest.x > D3DX_PI)
+			if (rotDest.x > D3DX_PI * 0.5f)
 			{// ç≈ëÂíl
-				rotDest.x = D3DX_PI;
+				rotDest.x = D3DX_PI * 0.5f;
 			}
 
-			if (rotDest.z > D3DX_PI * 0.75f)
+			if (rotDest.z > D3DX_PI * 0.5f)
 			{// ç≈ëÂíl
-				rotDest.z = D3DX_PI * 0.75f;
+				rotDest.z = D3DX_PI * 0.5f;
 			}
-			else if (rotDest.z < -D3DX_PI * 0.75f)
+			else if (rotDest.z < -D3DX_PI * 0.5f)
 			{// ç≈è¨íl
-				rotDest.z = -D3DX_PI * 0.75f;
+				rotDest.z = -D3DX_PI * 0.5f;
 			}
 
 			// Xå¸Ç´Çí≤êÆ

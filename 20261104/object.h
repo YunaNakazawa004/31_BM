@@ -58,6 +58,7 @@ public:
 		TYPE_PARTICLE2D,		// パーティクル2D
 		TYPE_PARTICLE3D,		// パーティクル3D
 		TYPE_GOAL,				// ゴール
+		TYPE_FLOWER,			// 花
 		TYPE_BALL,				// ボール
 		TYPE_BALLMANAGER,		// ボールマネージャー
 		TYPE_WIND,				// 風
