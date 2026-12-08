@@ -39,6 +39,8 @@ public:
 	void Transition(void);
 	void Set(const int stage);
 
+	int GetStage(void) { return m_stage; }
+
 	void Reset(void);
 
 private:

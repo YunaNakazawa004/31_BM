@@ -66,6 +66,10 @@ public:
 	D3DXVECTOR3 GetRotDest(void) { return m_rotDest; }
 	void SetState(const STATE state);
 	STATE GetState(void) { return m_state; }
+	void SetWater(const float fWater) { m_fWater = fWater; }
+	void SetEnergy(const float fEnergy) { m_fEnergy = fEnergy; }
+	float GetWater(void) { return m_fWater; }
+	float GetEnergy(void) { return m_fEnergy; }
 
 	bool Movement(void);
 	void SubControll(void);
@@ -79,6 +83,8 @@ private:
 	STATE m_state;				// 状態
 	int m_nCounterState;		// 状態カウンター
 	bool m_bWind;				// 風用かどうか
+	float m_fWater;				// 水分
+	float m_fEnergy;			// 養分
 
 	CShadowSt* m_pShadowSt;		// ステンシルシャドウ
 

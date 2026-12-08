@@ -180,9 +180,6 @@ void CRenderer::Draw(void)
 		// ステンシルシャドウ
 		CShadowSt::DrawShadow();
 
-		// フォグを有効にする
-		m_pD3DDevice->SetRenderState(D3DRS_FOGENABLE, CManager::GetFog()->Get());
-
 		// バッチ描画エフェクト
 		CEffectBatching* pEffectBatching = CManager::GetEffectBatching();
 
@@ -197,6 +194,9 @@ void CRenderer::Draw(void)
 			// バッチ描画エフェクトの描画
 			pEffectBatching->Draw();
 		}
+
+		// フォグを有効にする
+		m_pD3DDevice->SetRenderState(D3DRS_FOGENABLE, CManager::GetFog()->Get());
 
 		// マルチターゲットレンダリング
 		CMTRenderer* pMTRenderer = CManager::GetMTRenderer();

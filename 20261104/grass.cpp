@@ -294,12 +294,16 @@ void CGrass::Collision(const D3DXVECTOR3 pos, const float fRadius)
 			D3DXVec2Normalize(&dist, &dist);
 
 			// 向きのオフセットに代入
-			rotDest.x = sinf(fabsf(dist.y)) * (((COLL_DIST + fRadius) - fDist) * 0.1f);
+			rotDest.x = sinf(dist.y) * (((COLL_DIST + fRadius) - fDist) * 0.1f);
 			rotDest.z = sinf(-dist.x) * (((COLL_DIST + fRadius) - fDist) * 0.2f);
 
 			if (rotDest.x > D3DX_PI * 0.5f)
 			{// 最大値
 				rotDest.x = D3DX_PI * 0.5f;
+			}
+			else if (rotDest.x < -D3DX_PI * 0.5f)
+			{// 最小値
+				rotDest.x = -D3DX_PI * 0.5f;
 			}
 
 			if (rotDest.z > D3DX_PI * 0.5f)

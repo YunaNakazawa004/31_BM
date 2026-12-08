@@ -16,6 +16,7 @@
 #include "grass.h"
 #include "particleX.h"
 #include "effect_batching.h"
+#include "stage_manager.h"
 
 #include <iostream>
 #include <fstream>
@@ -200,6 +201,12 @@ void CGrassManager::Draw(void)
 	// 頂点バッファをアンロックする
 	m_pVtxBuff->Unlock();
 
+	if (CManager::GetStageManager()->GetStage() == CStageManager::STAGE_GOAL)
+	{// ゴールステージ
+		// カリングなし
+		pDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+	}
+
 	// ライティングオフ
 	pDevice->SetRenderState(D3DRS_LIGHTING, FALSE);
 
@@ -225,6 +232,9 @@ void CGrassManager::Draw(void)
 
 	// ライティングオン
 	pDevice->SetRenderState(D3DRS_LIGHTING, TRUE);
+
+	// 裏面をカリング
+	pDevice->SetRenderState(D3DRS_CULLMODE, D3DCULL_CCW);
 }
 
 //========================================================================

@@ -346,10 +346,14 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 		}
 	}
 
+	// フィールドの生成
+	m_pMap = dynamic_cast<CMap*>(CFile::SetObject("data\\object.txt", CObject::TYPE_FIELD));
+
 	// 水面の生成
 	if (m_pWater == nullptr)
 	{// NULLチェック
-		m_pWater = CWater::Create(D3DXVECTOR3(0.0f, -50.0f, 0.0f), DEFAULT_VECTOR3, D3DXVECTOR2(200.0f, 200.0f), D3DXVECTOR2(25.0f, 25.0f));
+		m_pWater = CWater::Create(D3DXVECTOR3(0.0f, 20.0f, 0.0f),
+			DEFAULT_VECTOR3, D3DXVECTOR2(2.0f, 2.0f), D3DXVECTOR2(5000.0f, 5000.0f));
 
 		if (m_pWater == nullptr)
 		{// NULLチェック
@@ -358,9 +362,6 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 			return E_FAIL;
 		}
 	}
-
-	// フィールドの生成
-	m_pMap = dynamic_cast<CMap*>(CFile::SetObject("data\\object.txt", CObject::TYPE_FIELD));
 
 	// ステージ管理の生成
 	if (SUCCEEDED(CreateInstance(&m_pStageManager)))

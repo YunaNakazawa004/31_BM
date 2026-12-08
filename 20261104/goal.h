@@ -37,10 +37,10 @@ public:
 	void Draw(void);
 
 	float GetRadius(void) { return m_fRadius; }
-
 	bool Collision(const D3DXVECTOR3 pos, const float fRadius);
-
 	void SetGoal(const int nGrow);
+
+	void SetNutrition(const float fWater, const float fEnergy);
 
 private:
 	static int m_nIdxModel;		// モデルのインデックス
@@ -50,6 +50,8 @@ private:
 	CObjectX* m_pLeaf;			// 葉部分
 	bool m_bGoal;				// ゴール
 	int m_nGrow;				// 成長度
+	float m_fWater;				// 水分
+	float m_fEnergy;			// 養分
 };
 
 #endif

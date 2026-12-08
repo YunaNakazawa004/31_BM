@@ -173,24 +173,29 @@ void CFlower::Uninit(void)
 //========================================================================
 void CFlower::Update(void)
 {
-	if (m_type == TYPE_OPEN && GetModel() != m_aIdxModel[TYPE_OPEN])
-	{// 開花状態になった
-		// モデルを変更
-		BindModel(m_aIdxModel[m_type]);
+	if (m_type == TYPE_OPEN)
+	{// 開花状態
+		if (GetModel() != m_aIdxModel[TYPE_OPEN])
+		{// まだなっていなかったときだけ
+			// モデルを変更
+			BindModel(m_aIdxModel[m_type]);
 
-		// パーティクル
-		CParticleX::Create("data\\MODEL\\leaf000.x", D3DXVECTOR3(GetPosition().x, GetPosition().y + 20.0f, GetPosition().z), 
-			1, 9, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
-		CParticleX::Create("data\\MODEL\\leaf001.x", D3DXVECTOR3(GetPosition().x, GetPosition().y + 20.0f, GetPosition().z), 
-			1, 6, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
+			// 総数を減らす
+			m_nNumClose--;
+		}
 
-		// 種類を変える
-		m_type = TYPE_MAX;
+		if (m_nCounter % 100 == 0)
+		{// 一定時間ごと
+			// パーティクル
+			CParticleX::Create("data\\MODEL\\leaf000.x", D3DXVECTOR3(GetPosition().x, GetPosition().y + 40.0f, GetPosition().z),
+				1, 3, D3DXVECTOR3(0.0f, 3.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI * 0.2f, FULL_PI),
+				D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 200, 1.0f, true, 20.0f);
+			CParticleX::Create("data\\MODEL\\leaf001.x", D3DXVECTOR3(GetPosition().x, GetPosition().y + 40.0f, GetPosition().z),
+				1, 2, D3DXVECTOR3(0.0f, 3.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI * 0.2f, FULL_PI),
+				D3DXVECTOR3(2.0f, 2.0f, 2.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 200, 1.0f, true, 20.0f);
+		}
 
-		// 総数を減らす
-		m_nNumClose--;
+		m_nCounter++;
 	}
 }
 
@@ -208,13 +213,7 @@ void CFlower::Draw(void)
 //========================================================================
 CFlower* CFlower::Collision(const D3DXVECTOR3 pos, const float fRadius)
 {
-	if (m_nNumClose <= 0)
-	{// つぼみ状態の花がない
-		return nullptr;
-	}
-
 	CFlower* pColl = nullptr;
-	int nNumClose = 0;
 
 	for (int nCntPri = 0; nCntPri < PRIORITY_MAX; nCntPri++)
 	{
@@ -231,13 +230,6 @@ CFlower* CFlower::Collision(const D3DXVECTOR3 pos, const float fRadius)
 
 			if (type == CObject::TYPE_FLOWER)
 			{// 花オブジェクトなら当たり判定する
-				if (dynamic_cast<CFlower*>(pObj)->m_type == CFlower::TYPE_OPEN)
-				{// すでに開花したものは飛ばす
-					pObj = pObjNext;			// 次のオブジェクトを代入
-
-					continue;
-				}
-
 				D3DXVECTOR3 posFlower, dist;
 
 				// 花の位置を取得
@@ -253,13 +245,6 @@ CFlower* CFlower::Collision(const D3DXVECTOR3 pos, const float fRadius)
 
 					pColl = dynamic_cast<CFlower*>(pObj);
 				}
-
-				nNumClose++;
-			}
-
-			if (m_nNumClose <= nNumClose)
-			{// つぼみ状態の花を調べ終わった
-				return pColl;
 			}
 
 			pObj = pObjNext;			// 次のオブジェクトを代入

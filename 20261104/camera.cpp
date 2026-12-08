@@ -359,17 +359,17 @@ void CCamera::Update(void)
 
 		pos = m_pFollow->GetPosition();
 		rot = m_pFollow->GetRotation();
-		pos.z += 200.0f;
+		m_fRDistance = -200.0f;
 
 		nAutoCameraCounter++;
 
 		// プレイヤー向きを調整
-		CorrectAngle(&rot.y, ((rot.y - D3DX_PI) - m_rot.y));
-
+		CorrectAngle(&rot.y, rot.y);
+		
 		// 目的の注視点を設定
-		m_posRDest.x = pos.x + sinf(D3DX_PI + rot.y) * m_fRDistance;
+		m_posRDest.x = pos.x + sinf(D3DX_PI + m_rot.y) * m_fRDistance;
 		m_posRDest.y = pos.y + HEIGHT;
-		m_posRDest.z = pos.z + cosf(D3DX_PI + rot.y) * m_fRDistance;
+		m_posRDest.z = pos.z + cosf(D3DX_PI + m_rot.y) * m_fRDistance;
 
 		// 目的の視点を設定
 		m_posVDest.x = m_posRDest.x + sinf(D3DX_PI + m_rot.y) * m_fDistance * sinf((D3DX_PI * 0.5f) - m_fAngle);
@@ -766,6 +766,19 @@ void CCamera::SetPosition(D3DXVECTOR3 posV, D3DXVECTOR3 posR, D3DXVECTOR3 rot, T
 
 	m_fAngle = atan2f(dist.y, fDistXZ);
 	m_fDistance = D3DXVec3Length(&dist);
+}
+
+//=============================================================================
+// 角度を設定
+//=============================================================================
+void CCamera::SetRotation(const D3DXVECTOR3 rot)
+{
+	m_rot = rot;
+
+	// 角度を補正
+	CObject::CorrectAngle(&m_rot.x, m_rot.x);
+	CObject::CorrectAngle(&m_rot.y, m_rot.y);
+	CObject::CorrectAngle(&m_rot.z, m_rot.z);
 }
 
 //=============================================================================

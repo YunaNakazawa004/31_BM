@@ -87,7 +87,7 @@ void CTimeManager::Update(void)
 	CRenderer* pRenderer = CManager::GetRenderer();
 	D3DXCOLOR col = pLight->GetColor();
 	float fRotV = pLight->GetRotV();
-	static float fDevide = 0.01f;
+	static float fDevide = 1.0f;
 	static bool bUpdate = true;
 
 	fRotV = m_aTime[m_CurrentTime].fRotV + (m_aTime[m_CurrentTime + 1].fRotV - m_aTime[m_CurrentTime].fRotV) * ((float)m_nTime / (10000.0f * fDevide));

@@ -39,6 +39,8 @@ public:
 	void Uninit(void);
 	void Update(void);
 	void Draw(void);
+	
+	int GetType(void) { return m_type; }
 
 	static CFlower* Collision(const D3DXVECTOR3 pos, const float fRadius);
 

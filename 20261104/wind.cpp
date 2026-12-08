@@ -24,6 +24,7 @@
 #include "map.h"
 #include "water.h"
 #include "grass_manager.h"
+#include "particleX.h"
 
 //************************************************************************
 // マクロ定義
@@ -243,6 +244,24 @@ void CWind::Update(void)
 	// 正規化
 	D3DXVec3Normalize(&m_vec, &m_vec);
 
+	// 移動制限
+	if (pos.x > CManager::GetLimit().x + CManager::GetCenter().x)
+	{// X上限
+		pos.x = (CManager::GetLimit().x + CManager::GetCenter().x);
+	}
+	else if (pos.x < -CManager::GetLimit().x + CManager::GetCenter().x)
+	{// X下限
+		pos.x = (-CManager::GetLimit().x + CManager::GetCenter().x);
+	}
+	if (pos.z > CManager::GetLimit().y + CManager::GetCenter().z)
+	{// Z上限
+		pos.z = (CManager::GetLimit().y + CManager::GetCenter().z);
+	}
+	else if (pos.z < -CManager::GetLimit().y + CManager::GetCenter().z)
+	{// Z下限
+		pos.z = (-CManager::GetLimit().y + CManager::GetCenter().z);
+	}
+
 	// 目的の向きを修正
 	float fmoveAngle = m_rotDest.y - rot.y;
 
@@ -261,9 +280,6 @@ void CWind::Update(void)
 	// 位置を適用
 	SetPosition(pos);
 
-	// 自動移動
-	AutoMove(D3DXVECTOR3(0.0f, 0.0f, 0.5f));
-
 	if (m_pBird != nullptr)
 	{// 鳥が生成されている
 		// 鳥の位置/向きを設定
@@ -274,20 +290,21 @@ void CWind::Update(void)
 		{// 一定間隔
 			// 草との当たり判定用の球を生成
 			CBall::Create(pos, 50.0f, 0.0f, 0.0f, false, 0.01f, D3DXVECTOR3(0.0f, rot.y + D3DX_PI, 0.0f), true);
+	
+			// パーティクル用
+			D3DXVECTOR3 nor;
+			nor.x = sinf(rot.y);
+			nor.y = 0.5f;
+			nor.z = cosf(rot.y);
+			D3DXVec3Normalize(&nor, &nor);
+
+			// パーティクル
+			CParticleX::Create("data\\MODEL\\leaf000.x", GetPosition(), 1, 3, nor, D3DXVECTOR3(FULL_PI * 0.2f, FULL_PI * 0.1f, FULL_PI * 0.2f),
+				D3DXVECTOR3(1.0f, 1.0f, 1.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 7.0f, true, 80.0f);
+			CParticleX::Create("data\\MODEL\\leaf001.x", GetPosition(), 1, 2, nor, D3DXVECTOR3(FULL_PI * 0.2f, FULL_PI * 0.1f, FULL_PI * 0.2f),
+				D3DXVECTOR3(0.5f, 0.5f, 0.5f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 5.0f, true, 100.0f);
 		}
 	}
-
-	// 軌跡を計算
-	D3DXMATRIX mtxWorld = MatrixCalc();
-
-	if (sinf(m_fFlow) < 0.01f && sinf(m_fFlow) > -0.01f)
-	{// 一定間隔で
-		m_randPos.x = (float)(rand() % 60 - 30);
-		m_randPos.y = 30.0f;
-		m_randPos.z = (float)(rand() % 60 - 30);
-	}
-
-	m_fFlow += 0.02f;
 
 	m_nCounter++;
 }

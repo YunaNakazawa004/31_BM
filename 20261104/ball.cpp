@@ -32,6 +32,7 @@
 #include "map.h"
 #include "fog.h"
 #include "grass_manager.h"
+#include "water.h"
 
 //************************************************************************
 // マクロ定義
@@ -151,6 +152,8 @@ CBall::CBall(const int nPriority) :CObjectX(nPriority)
 	m_rotOld = DEFAULT_VECTOR3;
 	m_state = STATE_NORMAL;
 	m_nCounterState = 0;
+	m_fWater = 0.0f;
+	m_fEnergy = 0.0f;
 	m_pShadowSt = nullptr;
 	D3DXMatrixIdentity(&m_mtxRot);
 	D3DXQuaternionIdentity(&m_quat);
@@ -186,12 +189,14 @@ HRESULT CBall::Init(const D3DXVECTOR3 pos, const float fRadius, const float fSpe
 	m_rotOld = rot;
 	m_state = STATE_NORMAL;
 	m_nCounterState = 0;
+	m_fWater = 0.0f;
+	m_fEnergy = 0.0f;
 	m_vecAxis = D3DXVECTOR3(1.0f, 0.0f, 0.0f);
 	m_fValueRot = fValueRot;
 	m_fSpeedRot = fSpeed;
 	m_fSpeedInertia = fSpeedInertia;
 	m_fRadius = fRadius;
-	m_nCounter = 0;
+	m_nCounter = (int)pos.z;
 	m_bWind = bWind;
 
 	D3DXVECTOR3 scale = CBall::GetScale();
@@ -296,19 +301,46 @@ void CBall::Update(void)
 	// 地面の高さを取得
 	fHeight = pMap->GetHeight(pos, polygonIdx);
 
-	if (m_nCounter % 100 == 0)
-	{// 一定間隔
-		// パーティクル用
-		D3DXVECTOR3 nor;
-		nor.x = m_vecAxis.z;
-		nor.y = 2.0f;
-		nor.z = -m_vecAxis.x;
-		D3DXVec3Normalize(&nor, &nor);
+	if (m_bWind == false)
+	{// 風用ではない
+		float fHeightW = 0.0f;
+		D3DXVECTOR2 polygonIdxW = { -1.0f,-1.0f };	// ポリゴン番号
 
-		CParticleX::Create("data\\MODEL\\leaf000.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 3, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
-		CParticleX::Create("data\\MODEL\\leaf001.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 2, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
+		// ポリゴン番号を取得
+		polygonIdxW = CManager::GetWater()->GetPolygonIdx(pos);
+
+		// 地面の高さを取得
+		fHeightW = CManager::GetWater()->GetHeight(pos, polygonIdxW);
+
+		if (fHeightW > fHeight)
+		{// 水面に触れている
+			m_fWater += 1.0f;
+		}
+	}
+
+	if (m_nCounter % 100 == 0 && m_bWind == false)
+	{// 一定間隔
+		if (m_fWater > 0.0f)
+		{// 水分を持っているとき
+			CParticleBatching::Create(GetPosition(), 1, 100, D3DXVECTOR3(0.0f, 0.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
+				2.0f, -0.05f, 0.01f, CParticleBatching::TYPE_NORMAL, CEffectBatching::TYPE_ADD, -0.07f, -0.7f, 200, 1.0f, 1.0f,
+				D3DXCOLOR(0.5f,0.8f,1.0f,1.0f), m_fRadius);
+		}
+
+		if (m_fEnergy > 0.0f)
+		{// 養分を持っているとき
+			// パーティクル用
+			D3DXVECTOR3 nor;
+			nor.x = m_vecAxis.z;
+			nor.y = 2.0f;
+			nor.z = -m_vecAxis.x;
+			D3DXVec3Normalize(&nor, &nor);
+
+			CParticleX::Create("data\\MODEL\\leaf000.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 3, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
+				D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
+			CParticleX::Create("data\\MODEL\\leaf001.x", D3DXVECTOR3(pos.x, fHeight, pos.z), 1, 2, nor, D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
+				D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
+		}
 	}
 
 	if (fHeight == ERROR_HEIGHT)

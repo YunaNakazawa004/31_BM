@@ -45,6 +45,7 @@ public:
 
 	void SetCamera(void);
 	void SetPosition(D3DXVECTOR3 posV, D3DXVECTOR3 posR, D3DXVECTOR3 rot, TYPE type);
+	void SetRotation(const D3DXVECTOR3 rot);
 	void SetAngle(float fAngle);
 	void SetViewAngle(float fViewAngle);
 	void SetVecU(const D3DXVECTOR3 vecU);

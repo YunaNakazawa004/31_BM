@@ -201,9 +201,9 @@ void CParticleBatching::Update(void)
 
 			D3DXVec3Normalize(&rot, &rot);						// ê≥ãKâª
 
-			pos.x = m_posP.x + rot.x * m_fDist/*(m_fDist * ((float)(rand() % 5 + 7) * 0.1f))*/;
+			pos.x = m_posP.x + rot.x * m_fDist;
 			pos.y = m_posP.y + rot.y;
-			pos.z = m_posP.z + rot.z * m_fDist/*(m_fDist * ((float)(rand() % 5 + 7) * 0.1f))*/;
+			pos.z = m_posP.z + rot.z * m_fDist;
 
 			break;
 		}
