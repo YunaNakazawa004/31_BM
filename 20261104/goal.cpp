@@ -20,12 +20,14 @@
 #include "fog.h"
 #include "particleX.h"
 #include "particle_batching.h"
+#include "stage_manager.h"
 
 //************************************************************************
 // マクロ定義
 //************************************************************************
-#define RADIUS		(100.0f)								// 半径
+#define RADIUS		(500.0f)								// 半径
 #define LEAFSIZE	(D3DXVECTOR3(12.0f, 15.0f, 12.0f))		// 葉のサイズ
+#define DESTCOLOR	(D3DXCOLOR(0.3f, 0.1f, 0.0f,1.0f))		// 目標の色
 
 //************************************************************************
 // 静的メンバ変数宣言
@@ -118,8 +120,10 @@ CGoal::CGoal(const int nPriority) :CObjectX(nPriority)
 	m_nCounter = 0;
 	m_nNearVtx = 0;
 	m_pLeaf = nullptr;
+	m_firstCol = COLOR_WHITE;
 	m_bGoal = false;
 	m_nGrow = 0;
+	m_fNutrition = 0.0f;
 	m_fWater = 0.0f;
 	m_fEnergy = 0.0f;
 }
@@ -144,6 +148,10 @@ HRESULT CGoal::Init(const D3DXVECTOR3 pos)
 	m_nCounter = 0;
 	m_bGoal = false;
 	m_nGrow = 0;
+	m_firstCol = GetColor();
+	m_fNutrition = 0;
+	m_fWater = 0;
+	m_fEnergy = 0;
 
 	// 位置を調整
 	HeightCalc();
@@ -176,19 +184,46 @@ void CGoal::Uninit(void)
 //========================================================================
 void CGoal::Update(void)
 {
+	if (CManager::GetStageManager()->GetStage() != CStageManager::STAGE_GOAL)
+	{// 更新の可否
+		SetUpdate(false);
+
+		return;
+	}
+
+	// 更新する
+	SetUpdate(true);
+
 	if (m_bGoal == true)
 	{// ゴールした
-		if (m_nCounter <= m_nGrow)
+		if (m_nCounter <= 100.0f)
 		{// 目標の成長度に到達してないとき
-			m_pLeaf->SetScale((LEAFSIZE - m_pLeaf->GetScale()) * ((float)m_nCounter / (float)m_nGrow));
+			m_pLeaf->SetScale(m_pLeaf->GetScale() + (LEAFSIZE - m_pLeaf->GetScale()) * ((float)m_nCounter / 100.0f));
 
 			m_nCounter++;
 		}
 	}
 
+	// 現在の色
+	D3DXCOLOR colCorrect = GetColor();
+	SetColor(colCorrect + (DESTCOLOR - m_firstCol) * ((m_fWater + m_fEnergy) / 500.0f));
+
+	// 加算
+	m_fNutrition += m_fWater + m_fEnergy;
+
+	// 使ったらリセット
+	m_fWater = 0.0f;
+	m_fEnergy = 0.0f;
+
+	if (m_fNutrition >= 500.0f)
+	{// 十分な栄養を得た
+		m_bGoal = true;
+	}
+
 	CDebugProc* pDebug = CManager::GetDebugProc();
 	pDebug->Print("m_fWater %f\n", m_fWater);
 	pDebug->Print("m_fEnergy %f\n", m_fEnergy);
+	pDebug->Print("colCorrect %f %f %f %f\n", colCorrect.r, colCorrect.g, colCorrect.b, colCorrect.a);
 }
 
 //========================================================================
@@ -210,11 +245,6 @@ bool CGoal::Collision(const D3DXVECTOR3 pos, const float fRadius)
 
 	if (fDist < fRadius + m_fRadius)
 	{// 近い
-		CParticleX::Create("data\\MODEL\\leaf000.x", GetPosition(), 1, 3, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
-		CParticleX::Create("data\\MODEL\\leaf001.x", GetPosition(), 1, 2, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI, FULL_PI, FULL_PI),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
-
 		return true;
 	}
 
@@ -224,10 +254,9 @@ bool CGoal::Collision(const D3DXVECTOR3 pos, const float fRadius)
 //========================================================================
 // ゴールを設定
 //========================================================================
-void CGoal::SetGoal(const int nGrow)
+void CGoal::SetGoal(void)
 {
-	m_bGoal = true;
-	m_nGrow = nGrow;
+	// カメラの設定
 }
 
 //========================================================================
@@ -239,16 +268,16 @@ void CGoal::SetNutrition(const float fWater, const float fEnergy)
 	if (fWater > 0.0f)
 	{// 水分を回復
 		CParticleBatching::Create(GetPosition(), 3, 100, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI * 0.1f, FULL_PI * 0.2f, FULL_PI * 0.1f),
-			3.0f, -0.01f, 0.01f, CParticleBatching::TYPE_SAND, CEffectBatching::TYPE_ADD, 2.0f, 0.0f, 100, 1.0f, 1.0f,
+			3.0f, -0.01f, 0.01f, CParticleBatching::TYPE_SAND, CEffectBatching::TYPE_ADD, 1.0f, 0.0f, 100, 1.0f, 1.0f,
 			COLOR_CYAN, 200.0f);
 	}
 	
 	if (fEnergy > 0.0f)
 	{// 養分を回復
 		CParticleX::Create("data\\MODEL\\leaf000.x", GetPosition(), 1, 3, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI * 0.1f, FULL_PI * 0.2f, FULL_PI * 0.1f),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 5.0f, true, 20.0f);
+			D3DXVECTOR3(5.0f, 5.0f, 5.0f), 0.97f, CParticleX::TYPE_EARTH, 2.0f, 100, 5.0f, true, 300.0f);
 		CParticleX::Create("data\\MODEL\\leaf001.x", GetPosition(), 1, 2, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI * 0.1f, FULL_PI * 0.2f, FULL_PI * 0.1f),
-			D3DXVECTOR3(3.0f, 3.0f, 3.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 3.0f, true, 20.0f);
+			D3DXVECTOR3(5.0f, 5.0f, 5.0f), 0.97f, CParticleX::TYPE_EARTH, 2.0f, 100, 3.0f, true, 300.0f);
 	}
 
 	m_fWater += fWater;

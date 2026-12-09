@@ -196,7 +196,7 @@ void CRenderer::Draw(void)
 		}
 
 		// フォグを有効にする
-		m_pD3DDevice->SetRenderState(D3DRS_FOGENABLE, CManager::GetFog()->Get());
+		m_pD3DDevice->SetRenderState(D3DRS_FOGENABLE, CManager::GetFog()->GetEnable());
 
 		// マルチターゲットレンダリング
 		CMTRenderer* pMTRenderer = CManager::GetMTRenderer();

@@ -123,10 +123,7 @@ void CFog::Set(void)
 {
 	CRenderer* pRenderer = CManager::GetRenderer();			// レンダラーへのポインタ
 	LPDIRECT3DDEVICE9 pDevice = pRenderer->GetDevice();		// デバイスへのポインタ
-
-	// フォグを有効にする
-	pDevice->SetRenderState(D3DRS_FOGENABLE, TRUE);
-
+	
 	// フォグカラー設定
 	pDevice->SetRenderState(D3DRS_FOGCOLOR, m_col);
 

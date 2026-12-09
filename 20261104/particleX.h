@@ -25,6 +25,7 @@ public:
 	{
 		TYPE_NORMAL = 0,		// 通常
 		TYPE_BOUND,				// バウンド
+		TYPE_EARTH,				// 接地
 		TYPE_MAX
 	}TYPE;
 

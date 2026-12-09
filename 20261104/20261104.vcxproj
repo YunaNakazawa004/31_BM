@@ -203,6 +203,7 @@
     <ClCompile Include="rock.cpp" />
     <ClCompile Include="sand.cpp" />
     <ClCompile Include="sandhole.cpp" />
+    <ClCompile Include="shadow.cpp" />
     <ClCompile Include="shadowSt.cpp" />
     <ClCompile Include="sound.cpp" />
     <ClCompile Include="stage_manager.cpp" />
@@ -274,6 +275,7 @@
     <ClInclude Include="rock.h" />
     <ClInclude Include="sand.h" />
     <ClInclude Include="sandhole.h" />
+    <ClInclude Include="shadow.h" />
     <ClInclude Include="shadowSt.h" />
     <ClInclude Include="sound.h" />
     <ClInclude Include="stage_manager.h" />

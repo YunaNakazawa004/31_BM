@@ -166,6 +166,20 @@ void CParticleX::Update(void)
 			bBound = true;
 
 			break;
+
+		case TYPE_EARTH:			// 接地
+
+			rot.x = m_nor.x + RANDOM_ROT((int)(m_angle.x * 100.0f));		// 角度を設定
+			rot.y = m_nor.y + RANDOM_ROT((int)(m_angle.y * 100.0f));		// 角度を設定
+			rot.z = m_nor.z + RANDOM_ROT((int)(m_angle.z * 100.0f));		// 角度を設定
+
+			D3DXVec3Normalize(&rot, &rot);						// 正規化
+
+			pos.x = m_posP.x + rot.x * m_fDist;
+			pos.y = m_posP.y + rot.y;
+			pos.z = m_posP.z + rot.z * m_fDist;
+
+			break;
 		}
 
 		// Xエフェクトの生成

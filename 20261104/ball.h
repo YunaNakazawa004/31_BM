@@ -53,9 +53,11 @@ public:
 	void Draw(void);
 	D3DXMATRIX MatrixCalc(void);
 
+	void SetRadius(const float fRadius);
 	float GetRadius(void) { return m_fRadius; }
 	D3DXVECTOR3 GetPosOld(void) { return m_posOld; }
 	void SetMove(const D3DXVECTOR3 move) { m_move = move; }
+	D3DXVECTOR3 GetMove(void) { return m_move; }
 	D3DXVECTOR3 GetVelocity(void) { return GetPosition() - m_posOld; }
 	void SetVecAxis(const D3DXVECTOR3 vecAxis) { m_vecAxis = vecAxis; }
 	D3DXVECTOR3 GetVecAxis(void) { return m_vecAxis; }

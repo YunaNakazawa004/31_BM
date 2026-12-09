@@ -824,8 +824,8 @@ D3DXVECTOR2 CMeshField::GetPolygonIdx(const D3DXVECTOR3 pos)
 	D3DXVECTOR2 size = GetSize();
 
 	// オフセット位置を算出
-	posP.x = pos.x + (size.x * block.x);
-	posP.y = pos.z - (size.y * block.y);
+	posP.x = pos.x + (size.x * block.x) + posM.x;
+	posP.y = pos.z - (size.y * block.y) - posM.z;
 	posOff.x = posM.x + (size.x * block.x);
 	posOff.y = posM.z - (size.y * block.y);
 
@@ -853,6 +853,7 @@ float CMeshField::GetHeight(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx)
 	// ローカル変数
 	CDebugProc* pDebugProc = CManager::GetDebugProc();					// デバッグ表示の取得
 	D3DXVECTOR3 aVecLine[3], aVecToPos[3];		// 境界線ベクトル、現在位置へのベクトル
+	D3DXVECTOR3 posField = GetPosition();
 	D3DXVECTOR2 block = GetBlock();
 	D3DXVECTOR2 size = GetSize();
 	float fposLine;			// 外積
@@ -870,15 +871,15 @@ float CMeshField::GetHeight(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx)
 	// プレイヤーが対象ポリゴン(nMainVtx - (nMainVtx - block.x + 1) - nMainVtx + 1)の内側にいるかどうか
 	// nMainVtx - (nMainVtx - (int)block.x + 1) 間のベクトル
 	aVecLine[0] = pVtx[nMainVtx - ((int)block.x + 1)].pos - pVtx[nMainVtx].pos;		// 辺のベクトル
-	aVecToPos[0] = pos - pVtx[nMainVtx].pos;										// 現在位置へのベクトル
+	aVecToPos[0] = (pos - posField) - pVtx[nMainVtx].pos;										// 現在位置へのベクトル
 
 	// (nMainVtx - (int)block.x + 1) - nMainVtx + 1 間のベクトル
 	aVecLine[1] = pVtx[nMainVtx + 1].pos - pVtx[nMainVtx - ((int)block.x + 1)].pos;	// 辺のベクトル
-	aVecToPos[1] = pos - pVtx[nMainVtx - ((int)block.x + 1)].pos;					// 現在位置へのベクトル
+	aVecToPos[1] = (pos - posField) - pVtx[nMainVtx - ((int)block.x + 1)].pos;					// 現在位置へのベクトル
 
 	// nMainVtx + 1 - nMainVtx 間のベクトル
 	aVecLine[2] = pVtx[nMainVtx].pos - pVtx[nMainVtx + 1].pos;						// 辺のベクトル
-	aVecToPos[2] = pos - pVtx[nMainVtx + 1].pos;									// 現在位置へのベクトル
+	aVecToPos[2] = (pos - posField) - pVtx[nMainVtx + 1].pos;									// 現在位置へのベクトル
 
 	for (int nCnt = 0; nCnt < 3; nCnt++)
 	{
@@ -929,15 +930,15 @@ float CMeshField::GetHeight(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx)
 	// プレイヤーが対象ポリゴン(nMainVtx - (nMainVtx + block.x + 1) - (nMainVtx - 1))の内側にいるかどうか
 	// nMainVtx - (nMainVtx + (int)block.x + 1) 間のベクトル
 	aVecLine[0] = pVtx[nMainVtx + ((int)block.x + 1)].pos - pVtx[nMainVtx].pos;		// 辺のベクトル
-	aVecToPos[0] = pos - pVtx[nMainVtx].pos;										// 現在位置へのベクトル
+	aVecToPos[0] = (pos - posField) - pVtx[nMainVtx].pos;										// 現在位置へのベクトル
 
 	// (nMainVtx + (int)block.x + 1) - (nMainVtx - 1) 間のベクトル
 	aVecLine[1] = pVtx[nMainVtx - 1].pos - pVtx[nMainVtx + ((int)block.x + 1)].pos;	// 辺のベクトル
-	aVecToPos[1] = pos - pVtx[nMainVtx + ((int)block.x + 1)].pos;					// 現在位置へのベクトル
+	aVecToPos[1] = (pos - posField) - pVtx[nMainVtx + ((int)block.x + 1)].pos;					// 現在位置へのベクトル
 
 	// (nMainVtx - 1) - nMainVtx 間のベクトル
 	aVecLine[2] = pVtx[nMainVtx].pos - pVtx[nMainVtx - 1].pos;						// 辺のベクトル
-	aVecToPos[2] = pos - pVtx[nMainVtx - 1].pos;									// 現在位置へのベクトル
+	aVecToPos[2] = (pos - posField) - pVtx[nMainVtx - 1].pos;									// 現在位置へのベクトル
 
 	for (int nCnt = 0; nCnt < 3; nCnt++)
 	{

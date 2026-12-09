@@ -127,6 +127,7 @@ CWind::CWind(const int nPriority) :CObjectX(nPriority)
 	m_fStrength = 0.0f;
 	m_fAngle = 0.0f;
 	m_fAffect = 0.0f;
+	m_fSpeed = 0.0f;
 	m_pBird = nullptr;
 	m_fFlow = 0.0f;
 	m_randPos = DEFAULT_VECTOR3;
@@ -156,6 +157,7 @@ HRESULT CWind::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 vec, const float fS
 	m_fStrength = fStrength;
 	m_fAngle = 0.0f;
 	m_fAffect = fAffect;
+	m_fSpeed = 0.3f;
 	m_fFlow = 0.0f;
 	m_randPos = DEFAULT_VECTOR3;
 	m_nCounter = 0;
@@ -299,10 +301,10 @@ void CWind::Update(void)
 			D3DXVec3Normalize(&nor, &nor);
 
 			// パーティクル
-			CParticleX::Create("data\\MODEL\\leaf000.x", GetPosition(), 1, 3, nor, D3DXVECTOR3(FULL_PI * 0.2f, FULL_PI * 0.1f, FULL_PI * 0.2f),
-				D3DXVECTOR3(1.0f, 1.0f, 1.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 7.0f, true, 80.0f);
-			CParticleX::Create("data\\MODEL\\leaf001.x", GetPosition(), 1, 2, nor, D3DXVECTOR3(FULL_PI * 0.2f, FULL_PI * 0.1f, FULL_PI * 0.2f),
-				D3DXVECTOR3(0.5f, 0.5f, 0.5f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 5.0f, true, 100.0f);
+			//CParticleX::Create("data\\MODEL\\leaf000.x", GetPosition(), 1, 3, nor, D3DXVECTOR3(FULL_PI * 0.2f, FULL_PI * 0.1f, FULL_PI * 0.2f),
+			//	D3DXVECTOR3(1.0f, 1.0f, 1.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 7.0f, true, 80.0f);
+			//CParticleX::Create("data\\MODEL\\leaf001.x", GetPosition(), 1, 2, nor, D3DXVECTOR3(FULL_PI * 0.2f, FULL_PI * 0.1f, FULL_PI * 0.2f),
+			//	D3DXVECTOR3(0.5f, 0.5f, 0.5f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 5.0f, true, 100.0f);
 		}
 	}
 
@@ -416,8 +418,8 @@ void CWind::StickControll(CInputJoypad::JOYKEY joykey)
 		// 移動方向
 		fAngle = atan2f((float)(nValueH), (float)(nValueV));
 
-		m_move.x += sinf(fAngle + CameraRot.y) * 0.3f;
-		m_move.z += cosf(fAngle + CameraRot.y) * 0.3f;
+		m_move.x += sinf(fAngle + CameraRot.y) * m_fSpeed;
+		m_move.z += cosf(fAngle + CameraRot.y) * m_fSpeed;
 	}
 }
 

@@ -28,7 +28,7 @@
 // 静的メンバ変数宣言
 //************************************************************************
 int CFlower::m_aIdxModel[TYPE_MAX] = {};			// モデルのインデックス
-int CFlower::m_nNumClose = 0;						// つぼみ状態の花の数
+int CFlower::m_nNumFlower = 0;						// つぼみ状態の花の数
 
 //========================================================================
 // モデルのロード処理
@@ -154,7 +154,7 @@ HRESULT CFlower::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot)
 	}
 
 	// 総数を増やす
-	m_nNumClose++;
+	m_nNumFlower++;
 
 	return S_OK;
 }
@@ -179,9 +179,6 @@ void CFlower::Update(void)
 		{// まだなっていなかったときだけ
 			// モデルを変更
 			BindModel(m_aIdxModel[m_type]);
-
-			// 総数を減らす
-			m_nNumClose--;
 		}
 
 		if (m_nCounter % 100 == 0)
@@ -214,6 +211,7 @@ void CFlower::Draw(void)
 CFlower* CFlower::Collision(const D3DXVECTOR3 pos, const float fRadius)
 {
 	CFlower* pColl = nullptr;
+	int nNumFlower = 0;
 
 	for (int nCntPri = 0; nCntPri < PRIORITY_MAX; nCntPri++)
 	{
@@ -245,6 +243,13 @@ CFlower* CFlower::Collision(const D3DXVECTOR3 pos, const float fRadius)
 
 					pColl = dynamic_cast<CFlower*>(pObj);
 				}
+
+				nNumFlower++;
+			}
+
+			if (m_nNumFlower <= nNumFlower)
+			{// 花を調べ終わった
+				return pColl;
 			}
 
 			pObj = pObjNext;			// 次のオブジェクトを代入

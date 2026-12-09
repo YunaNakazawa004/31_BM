@@ -36,7 +36,8 @@ public:
 	void Set(void);
 
 	void Swap(void);
-	bool Get(void) { return m_bFog; }
+	void SetEnable(const bool bFog) { m_bFog = bFog; }
+	bool GetEnable(void) { return m_bFog; }
 
 private:
 	D3DXCOLOR m_col;		// êF

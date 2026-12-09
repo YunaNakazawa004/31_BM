@@ -40,7 +40,9 @@ public:
 	void StickControll(CInputJoypad::JOYKEY joykey);
 	void AutoMove(const D3DXVECTOR3 move);
 	void RandomRot(const float fValue);
+	void SetSpeed(const float fSpeed) { m_fSpeed = fSpeed; }
 
+	void SetStrength(const float fStrength) { m_fStrength = fStrength; }
 	D3DXVECTOR3 GetVec(void) { return m_vec; }
 
 private:
@@ -52,6 +54,7 @@ private:
 	float m_fStrength;			// •—‚Ì‹­‚³
 	float m_fAngle;				// Y²‚É‘Î‚·‚éŒX‚«
 	float m_fAffect;			// ‰e‹¿—Í
+	float m_fSpeed;				// ‘¬‚³
 	CBird* m_pBird;				// ’¹‚ÌƒCƒ“ƒXƒ^ƒ“ƒX
 	float m_fFlow;				// ‹OÕ‚Ì”g‚¤‚¿
 	D3DXVECTOR3 m_randPos;		// ‹OÕ‚ÌêŠ

@@ -809,7 +809,7 @@ int CMeshFieldM::GetNearestVtx(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonI
 	}
 
 	// 隣の頂点を確認する
-	nVtx++;		
+	nVtx++;
 	dist = pVtx[nVtx].pos - pos;
 	fDist = D3DXVec3Length(&dist);
 
@@ -818,7 +818,7 @@ int CMeshFieldM::GetNearestVtx(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonI
 		fNearestDist = fDist;
 		nNearestIdx = nVtx;
 	}
-	
+
 	// はじめの頂点からひとつ下の頂点を確認する
 	nVtx = (nVtx - 1) + (int)block.x + 1;
 	dist = pVtx[nVtx].pos - pos;
@@ -829,7 +829,7 @@ int CMeshFieldM::GetNearestVtx(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonI
 		fNearestDist = fDist;
 		nNearestIdx = nVtx;
 	}
-	
+
 	// ひとつ下の頂点の隣の頂点を確認する
 	nVtx++;
 	dist = pVtx[nVtx].pos - pos;
@@ -951,6 +951,7 @@ float CMeshFieldM::GetHeight(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx
 	CDebugProc* pDebugProc = CManager::GetDebugProc();					// デバッグ表示の取得
 	D3DXVECTOR3 aVecLine[3], aVecToPos[3];		// 境界線ベクトル、現在位置へのベクトル
 	D3DXVECTOR3 posField = GetPosition();
+	D3DXVECTOR3 posCorrect = pos - posField;
 	D3DXVECTOR2 block = GetBlock();
 	D3DXVECTOR2 size = GetSize();
 	float fposLine;			// 外積
@@ -968,15 +969,15 @@ float CMeshFieldM::GetHeight(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx
 	// プレイヤーが対象ポリゴン(nMainVtx - (nMainVtx - block.x + 1) - nMainVtx + 1)の内側にいるかどうか
 	// nMainVtx - (nMainVtx - (int)block.x + 1) 間のベクトル
 	aVecLine[0] = pVtx[nMainVtx - ((int)block.x + 1)].pos - pVtx[nMainVtx].pos;		// 辺のベクトル
-	aVecToPos[0] = (pos - posField) - pVtx[nMainVtx].pos;										// 現在位置へのベクトル
+	aVecToPos[0] = posCorrect - pVtx[nMainVtx].pos;										// 現在位置へのベクトル
 
 	// (nMainVtx - (int)block.x + 1) - nMainVtx + 1 間のベクトル
 	aVecLine[1] = pVtx[nMainVtx + 1].pos - pVtx[nMainVtx - ((int)block.x + 1)].pos;	// 辺のベクトル
-	aVecToPos[1] = (pos - posField) - pVtx[nMainVtx - ((int)block.x + 1)].pos;					// 現在位置へのベクトル
+	aVecToPos[1] = posCorrect - pVtx[nMainVtx - ((int)block.x + 1)].pos;					// 現在位置へのベクトル
 
 	// nMainVtx + 1 - nMainVtx 間のベクトル
 	aVecLine[2] = pVtx[nMainVtx].pos - pVtx[nMainVtx + 1].pos;						// 辺のベクトル
-	aVecToPos[2] = (pos - posField) - pVtx[nMainVtx + 1].pos;									// 現在位置へのベクトル
+	aVecToPos[2] = posCorrect - pVtx[nMainVtx + 1].pos;									// 現在位置へのベクトル
 
 	for (int nCnt = 0; nCnt < 3; nCnt++)
 	{
@@ -1008,7 +1009,7 @@ float CMeshFieldM::GetHeight(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx
 		{// yの法線が0ではない
 			// 高さを求める計算
 			// 元の式 : (pos.x - pVtx[0].pos.x) * nor.x + (pos.y - pVtx[0].pos.y) * nor.y + (pos.z - pVtx[0].pos.z) * nor.z = 0.0f
-			fHeight = ((-(pos.x - pVtx[nMainVtx].pos.x) * nor.x - (pos.z - pVtx[nMainVtx].pos.z) * nor.z) / nor.y) + pVtx[nMainVtx].pos.y;
+			fHeight = ((-(posCorrect.x - pVtx[nMainVtx].pos.x) * nor.x - (posCorrect.z - pVtx[nMainVtx].pos.z) * nor.z) / nor.y) + pVtx[nMainVtx].pos.y;
 
 			// 頂点バッファをアンロックする
 			GetVtxBuff()->Unlock();
@@ -1027,15 +1028,15 @@ float CMeshFieldM::GetHeight(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx
 	// プレイヤーが対象ポリゴン(nMainVtx - (nMainVtx + block.x + 1) - (nMainVtx - 1))の内側にいるかどうか
 	// nMainVtx - (nMainVtx + (int)block.x + 1) 間のベクトル
 	aVecLine[0] = pVtx[nMainVtx + ((int)block.x + 1)].pos - pVtx[nMainVtx].pos;		// 辺のベクトル
-	aVecToPos[0] = (pos - posField) - pVtx[nMainVtx].pos;										// 現在位置へのベクトル
+	aVecToPos[0] = posCorrect - pVtx[nMainVtx].pos;										// 現在位置へのベクトル
 
 	// (nMainVtx + (int)block.x + 1) - (nMainVtx - 1) 間のベクトル
 	aVecLine[1] = pVtx[nMainVtx - 1].pos - pVtx[nMainVtx + ((int)block.x + 1)].pos;	// 辺のベクトル
-	aVecToPos[1] = (pos - posField) - pVtx[nMainVtx + ((int)block.x + 1)].pos;					// 現在位置へのベクトル
+	aVecToPos[1] = posCorrect - pVtx[nMainVtx + ((int)block.x + 1)].pos;					// 現在位置へのベクトル
 
 	// (nMainVtx - 1) - nMainVtx 間のベクトル
 	aVecLine[2] = pVtx[nMainVtx].pos - pVtx[nMainVtx - 1].pos;						// 辺のベクトル
-	aVecToPos[2] = (pos - posField) - pVtx[nMainVtx - 1].pos;									// 現在位置へのベクトル
+	aVecToPos[2] = posCorrect - pVtx[nMainVtx - 1].pos;									// 現在位置へのベクトル
 
 	for (int nCnt = 0; nCnt < 3; nCnt++)
 	{
@@ -1067,7 +1068,7 @@ float CMeshFieldM::GetHeight(const D3DXVECTOR3 pos, const D3DXVECTOR2 polygonIdx
 		{// yの法線が0ではない
 			// 高さを求める計算
 			// 元の式 : (pos.x - pVtx[3].pos.x) * nor.x + (pos.y - pVtx[3].pos.y) * nor.y + (pos.z - pVtx[3].pos.z) * nor.z = 0.0f
-			fHeight = ((-(pos.x - pVtx[nMainVtx].pos.x) * nor.x - (pos.z - pVtx[nMainVtx].pos.z) * nor.z) / nor.y) + pVtx[nMainVtx].pos.y;
+			fHeight = ((-(posCorrect.x - pVtx[nMainVtx].pos.x) * nor.x - (posCorrect.z - pVtx[nMainVtx].pos.z) * nor.z) / nor.y) + pVtx[nMainVtx].pos.y;
 
 			// 頂点バッファをアンロックする
 			GetVtxBuff()->Unlock();

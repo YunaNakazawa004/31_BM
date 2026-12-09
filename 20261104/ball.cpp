@@ -53,7 +53,7 @@
 #define DEFAULT_SIZE			(10.0f)									// 規定のモデルサイズ
 #define MAX_SIZE				(50.0f)									// 最大サイズ
 #define MIN_SIZE				(5.0f)									// 最小サイズ
-#define REFLECT_INTERVAL		(60)									// 反射後の移動インターバル
+#define REFLECT_INTERVAL		(30)									// 反射後の移動インターバル
 
 #define INFORMATIONENABLE		// 球の情報をコメント化
 #undef INFORMATIONENABLE
@@ -199,6 +199,11 @@ HRESULT CBall::Init(const D3DXVECTOR3 pos, const float fRadius, const float fSpe
 	m_nCounter = (int)pos.z;
 	m_bWind = bWind;
 
+	if (bWind == true)
+	{// 風用のはランダム化しない
+		m_nCounter = 0;
+	}
+
 	D3DXVECTOR3 scale = CBall::GetScale();
 	scale.x = m_fRadius / DEFAULT_SIZE;
 	scale.y = m_fRadius / DEFAULT_SIZE;
@@ -289,7 +294,11 @@ void CBall::Update(void)
 
 	// 移動量に慣性
 	m_move.y += GRAVITY;
-	m_fValueRot += (0.0f - m_fValueRot) * SPEED_INERTIA;
+
+	if (m_state != STATE_REFLECT)
+	{// 反射状態のときは減速しない
+		m_fValueRot += (0.0f - m_fValueRot) * SPEED_INERTIA;
+	}
 
 	// 位置を調整
 	float fHeight = 0.0f;		// 地面の高さ
@@ -315,7 +324,21 @@ void CBall::Update(void)
 		if (fHeightW > fHeight)
 		{// 水面に触れている
 			m_fWater += 1.0f;
+			m_fRadius += 0.5f;
 		}
+
+		// 半径を設定
+		SetRadius(m_fRadius);
+	}
+
+	if (m_fWater > 100.0f)
+	{// 上限
+		m_fWater = 100.0f;
+	}
+	
+	if (m_fEnergy > 100.0f)
+	{// 上限
+		m_fEnergy = 100.0f;
 	}
 
 	if (m_nCounter % 100 == 0 && m_bWind == false)
@@ -403,6 +426,7 @@ void CBall::Update(void)
 	{// NULLチェック
 		m_pShadowSt->SetPosition(pos);
 		m_pShadowSt->SetColor(COLOR_WHITE_ALPHA);
+		m_pShadowSt->SetScale(GetScale());
 	}
 
 	m_nCounter++;
@@ -510,6 +534,30 @@ D3DXMATRIX CBall::MatrixCalc(void)
 	D3DXMatrixMultiply(&mtxWorld, &mtxWorld, &mtxTrans);
 
 	return mtxWorld;
+}
+
+//========================================================================
+// 半径を設定
+//========================================================================
+void CBall::SetRadius(const float fRadius)
+{
+	m_fRadius = fRadius;
+
+	if (m_fRadius > 40.0f)
+	{// 上限
+		m_fRadius = 40.0f;
+	}
+	else if (m_fRadius < 20.0f)
+	{// 下限
+		m_fRadius = 20.0f;
+	}
+
+	// スケールに適用
+	D3DXVECTOR3 scale = CBall::GetScale();
+	scale.x = m_fRadius / DEFAULT_SIZE;
+	scale.y = m_fRadius / DEFAULT_SIZE;
+	scale.z = m_fRadius / DEFAULT_SIZE;
+	SetScale(scale);
 }
 
 //========================================================================

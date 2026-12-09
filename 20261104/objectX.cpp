@@ -1012,11 +1012,6 @@ bool CObjectX::Reflect(D3DXVECTOR3* pPos, D3DXVECTOR3* pPosOld, D3DXVECTOR3* pMo
 		end.y = 0.0f;
 		end.z = m_pos.z + fZE;
 
-#ifdef _DEBUG
-		CLine::Create(D3DXVECTOR3(start.x, fMinY, start.z), D3DXVECTOR3(end.x, fMinY, end.z), COLOR_RED);
-		CLine::Create(D3DXVECTOR3(start.x, fMaxY, start.z), D3DXVECTOR3(end.x, fMaxY, end.z), COLOR_RED);
-#endif
-
 		// ã´äEê¸ÉxÉNÉgÉã
 		vecLine.x = (end.x) - (start.x);
 		vecLine.y = 0.0f;

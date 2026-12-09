@@ -43,6 +43,7 @@ public:
 	D3DXMATRIX GetMatrix(void);
 
 	CBall* Collision(const D3DXVECTOR3 pos, const float fRadius, const CBall* pOwn);
+	bool ResolveBallCollision(CBall* pColl, CBall* pHit, const int nCntSep);
 
 	int GetBallNum(void);
 

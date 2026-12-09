@@ -23,12 +23,15 @@
 #include "particleX.h"
 #include "stage_manager.h"
 #include "flower.h"
+#include "shadow.h"
 
 //************************************************************************
 // マクロ定義
 //************************************************************************
 #define ERROR_NUM			(9999)				// 試行回数エラー
 #define FIRST_DIST			(400.0f)			// はじめの距離
+#define MAX_SEPRATION		(3)					// 分離ループ数
+#define BALL_COR			(0.8f)				// 反発係数
 
 //========================================================================
 // 球マネージャークラスの生成処理
@@ -102,6 +105,7 @@ CBallManager::~CBallManager()
 HRESULT CBallManager::Init(const float fRadius, const float fSpeed, const float fSpeedInertia)
 {
 	// 球マネージャークラスの値を初期化
+	m_vpBall.clear();
 	m_nNumBall = 0;
 	m_pos = DEFAULT_VECTOR3;
 	m_fRadius = fRadius;
@@ -109,7 +113,6 @@ HRESULT CBallManager::Init(const float fRadius, const float fSpeed, const float 
 	m_fSpeedInertia = fSpeedInertia;
 
 	CManager::GetCamera()->SetFollow(this);
-
 
 	return S_OK;
 }
@@ -128,12 +131,30 @@ void CBallManager::Uninit(void)
 //========================================================================
 void CBallManager::Update(void)
 {
+	if (CManager::GetInputKeyboard()->GetTrigger(DIK_C))
+	{
+		D3DXVECTOR3 posS;
+		posS.x = 400.0f + (float)(rand() % 30 - 15);
+		posS.y = 0.0f;
+		posS.z = 9000.0f + (float)(rand() % 30 - 15);
+
+		CShadow::Create(posS, (float)(rand() % (int)(m_fRadius / 2.0f)) + (m_fRadius * 0.5f), 5.0f);
+	}
+
 	if (m_pWindLeft != nullptr && m_pWindRight != nullptr)
 	{// NULLチェック
 		CCamera* pCamera = CManager::GetCamera();
 		CDebugProc* pDebug = CManager::GetDebugProc();
 		D3DXVECTOR3 rot = pCamera->GetRotation();
 		D3DXVECTOR3 vecU = pCamera->GetVecU();
+
+		if (CManager::GetStageManager()->GetStage() == CStageManager::STAGE_GOAL)
+		{// ゴールになった
+			m_pWindLeft->SetStrength(4.5f);
+			m_pWindLeft->SetSpeed(0.5f);
+			m_pWindRight->SetStrength(4.5f);
+			m_pWindRight->SetSpeed(0.5f);
+		}
 
 		// 風の移動
 		m_pWindLeft->StickControll(CInputJoypad::JOYKEY_LEFTSTICK);
@@ -145,32 +166,35 @@ void CBallManager::Update(void)
 		pDebug->Print("位置 %f %f %f\n", m_pos.x, m_pos.y, m_pos.z);
 
 		// カメラ設定
-		if (CManager::GetStageManager()->GetStage() == CStageManager::STAGE_GOAL)
-		{// ゴール
-			// それぞれの向きをカメラ向き基準にする
-			rot.y = atan2f(dist.x, dist.z) + D3DX_PI * 0.5f;
+		if (pCamera->GetType() == CCamera::TYPE_FOLLOW)
+		{// 追従モードのとき
+			if (CManager::GetStageManager()->GetStage() == CStageManager::STAGE_GOAL)
+			{// ゴール
+				// それぞれの向きをカメラ向き基準にする
+				rot.y = atan2f(dist.x, dist.z) + D3DX_PI * 0.5f;
 
-			// カメラに設定
-			pCamera->SetVecU(D3DXVECTOR3(0.0f, 1.0f, 0.0f));
-			pCamera->SetRotation(rot);
-		}
-		else
-		{// ゴール以外
-			float fDist = D3DXVec3Length(&dist);
-			float rotLeft = m_pWindLeft->GetRotation().y;
-			float rotRight = m_pWindRight->GetRotation().y;
-			float rotSum = rotLeft + rotRight;
+				// カメラに設定
+				pCamera->SetVecU(D3DXVECTOR3(0.0f, 1.0f, 0.0f));
+				pCamera->SetRotation(rot);
+			}
+			else
+			{// ゴール以外
+				float fDist = D3DXVec3Length(&dist);
+				float rotLeft = m_pWindLeft->GetRotation().y;
+				float rotRight = m_pWindRight->GetRotation().y;
+				float rotSum = rotLeft + rotRight;
 
-			vecU.x = rotSum * 0.05f;
+				vecU.x = rotSum * 0.05f;
 
-			// カメラに設定
-			pCamera->SetVecU(vecU);
-			pCamera->SetViewAngle(45.0f + ((FIRST_DIST - fDist) * -0.01f));
-			pCamera->SetAngle(0.5f + ((FIRST_DIST - fDist) * 0.0007f));
+				// カメラに設定
+				pCamera->SetVecU(vecU);
+				pCamera->SetViewAngle(45.0f + ((FIRST_DIST - fDist) * -0.01f));
+				pCamera->SetAngle(0.5f + ((FIRST_DIST - fDist) * 0.0007f));
 
-			// 自動移動
-			m_pWindLeft->AutoMove(D3DXVECTOR3(0.0f, 0.0f, 0.5f));
-			m_pWindRight->AutoMove(D3DXVECTOR3(0.0f, 0.0f, 0.5f));
+				// 自動移動
+				m_pWindLeft->AutoMove(D3DXVECTOR3(0.0f, 0.0f, 0.5f));
+				m_pWindRight->AutoMove(D3DXVECTOR3(0.0f, 0.0f, 0.5f));
+			}
 		}
 
 		for (int nCntBall = 0; nCntBall < m_nNumBall; nCntBall++)
@@ -179,6 +203,27 @@ void CBallManager::Update(void)
 			if (CFlower::Collision(m_vpBall.at(nCntBall)->GetPosition(), m_fRadius) != nullptr)
 			{// 花と当たった
 				m_vpBall.at(nCntBall)->SetEnergy(m_vpBall.at(nCntBall)->GetEnergy() + 1.0f);
+			}
+
+			if (m_vpBall.at(nCntBall)->GetWater() > 0.0f)
+			{// 水を持っているとき
+				// ゴールとの当たり判定
+				if (CManager::GetGoal()->Collision(m_vpBall.at(nCntBall)->GetPosition(), m_vpBall.at(nCntBall)->GetRadius()) == true)
+				{// 当たった
+					D3DXVECTOR3 shadowPos = m_vpBall.at(nCntBall)->GetPosition();
+					shadowPos.x += (float)(rand() % 30 - 15);
+					shadowPos.y = 0.0f;
+					shadowPos.z += (float)(rand() % 30 - 15);
+
+					// 地面に水の影を生成する
+					CShadow::Create(shadowPos, (float)(rand() % (int)(m_vpBall.at(nCntBall)->GetRadius() * 0.5f)) + (m_vpBall.at(nCntBall)->GetRadius() * 0.5f),
+						m_vpBall.at(nCntBall)->GetWater() - (m_vpBall.at(nCntBall)->GetWater() - 5.0f));
+
+					// パラメータをリセット
+					m_vpBall.at(nCntBall)->SetWater(m_vpBall.at(nCntBall)->GetWater() - 5.0f);
+					m_vpBall.at(nCntBall)->SetRadius(m_vpBall.at(nCntBall)->GetRadius() - 2.0f);
+					m_vpBall.at(nCntBall)->SetEnergy(0.0f);
+				}
 			}
 
 			if (m_vpBall.at(nCntBall)->GetState() == CBall::STATE_REFLECT)
@@ -207,147 +252,63 @@ void CBallManager::Update(void)
 			return;
 		}
 
-		int nCntColl = 0;		// 当たり判定が完了した数
-		int nTry = 0;			// 試行回数
-
-		// 当たり判定
-		do
+		for (int nCntBall = 0; nCntBall < m_nNumBall; nCntBall++)
 		{
-			nTry++;
+			D3DXVECTOR3 pos = m_vpBall.at(nCntBall)->GetPosition();
+			D3DXVECTOR3 posOld = m_vpBall.at(nCntBall)->GetPosOld();
+			D3DXVECTOR3 rot = m_vpBall.at(nCntBall)->GetRotation();
+			D3DXVECTOR3 rotDest = m_vpBall.at(nCntBall)->GetRotDest();
+			D3DXVECTOR3 move = m_vpBall.at(nCntBall)->GetVelocity();
+			D3DXVECTOR3 vecAxis = m_vpBall.at(nCntBall)->GetVecAxis();
+			float fValueRot = m_vpBall.at(nCntBall)->GetValueRot();
 
-			if (nTry > ERROR_NUM)
-			{// 試行回数が多すぎる
-				OutputDebugStringA("! ! ! 当たり判定が完了しませんでした ! ! !\n");
-
-				break;
-			}
-
-			D3DXVECTOR3 pos = m_vpBall.at(nCntColl)->GetPosition();
-			D3DXVECTOR3 posOld = m_vpBall.at(nCntColl)->GetPosOld();
-			D3DXVECTOR3 rot = m_vpBall.at(nCntColl)->GetRotation();
-			D3DXVECTOR3 rotDest = m_vpBall.at(nCntColl)->GetRotDest();
-			D3DXVECTOR3 move = m_vpBall.at(nCntColl)->GetVelocity();
-			D3DXVECTOR3 vecAxis = m_vpBall.at(nCntColl)->GetVecAxis();
-			float fValueRot = m_vpBall.at(nCntColl)->GetValueRot();
-
-			if (CManager::GetGoal()->Reflect(&pos, &posOld, &move, &rotDest, &vecAxis, &fValueRot, -m_fRadius) == true)
-			{// 反射した
-				// 値を設定
-				m_vpBall.at(nCntColl)->SetPosition(pos);
-				m_vpBall.at(nCntColl)->SetMove(move);
-				m_vpBall.at(nCntColl)->SetRotDest(rotDest);
-				m_vpBall.at(nCntColl)->SetVecAxis(vecAxis);
-				m_vpBall.at(nCntColl)->SetValueRot(fValueRot);
-
-				// 状態を設定
-				m_vpBall.at(nCntColl)->SetState(CBall::STATE_REFLECT);
-
-				// ゴールに自分の持っているパラメータを与える
-				CManager::GetGoal()->SetNutrition(m_vpBall.at(nCntColl)->GetWater(), m_vpBall.at(nCntColl)->GetEnergy());
-
-				// パラメータをリセット
-				m_vpBall.at(nCntColl)->SetWater(0.0f);
-				m_vpBall.at(nCntColl)->SetEnergy(0.0f);
+			if (CManager::GetStageManager()->GetStage() == CStageManager::STAGE_GOAL)
+			{// ゴールのときだけ
+				if (CManager::GetGoal()->Reflect(&pos, &posOld, &move, &rotDest, &vecAxis, &fValueRot, 0.0f) == true)
+				{// 反射した
+					// 値を設定
+					m_vpBall.at(nCntBall)->SetPosition(pos);
+					m_vpBall.at(nCntBall)->SetMove(move);
+					m_vpBall.at(nCntBall)->SetRotation(rotDest);
+					m_vpBall.at(nCntBall)->SetRotDest(rotDest);
+					m_vpBall.at(nCntBall)->SetVecAxis(vecAxis);
+					m_vpBall.at(nCntBall)->SetValueRot(fValueRot);
+				}
 			}
 
 			if (CManager::GetMapObject()->Collision(&pos, &posOld, &move, &rotDest, &vecAxis, &fValueRot, m_fRadius) == true)
 			{// 配置オブジェクトとの当たり判定
 				// 値を設定
-				m_vpBall.at(nCntColl)->SetPosition(pos);
-				m_vpBall.at(nCntColl)->SetMove(move);
-				m_vpBall.at(nCntColl)->SetRotDest(rotDest);
-				m_vpBall.at(nCntColl)->SetVecAxis(vecAxis);
-				m_vpBall.at(nCntColl)->SetValueRot(fValueRot);
+				m_vpBall.at(nCntBall)->SetPosition(pos);
+				m_vpBall.at(nCntBall)->SetMove(move);
+				m_vpBall.at(nCntBall)->SetRotation(rotDest);
+				m_vpBall.at(nCntBall)->SetRotDest(rotDest);
+				m_vpBall.at(nCntBall)->SetVecAxis(vecAxis);
+				m_vpBall.at(nCntBall)->SetValueRot(fValueRot);
+			}
+		}
 
-				// 状態を設定
-				m_vpBall.at(nCntColl)->SetState(CBall::STATE_REFLECT);
+		for (int nCntSep = 0; nCntSep < MAX_SEPRATION; nCntSep++)
+		{
+			// 重なり確認
+			bool bOverLap = false;
+
+			for (int nCntBall = 0; nCntBall < m_nNumBall - 1; nCntBall++)
+			{
+				for (int nCntBall2 = nCntBall + 1; nCntBall2 < m_nNumBall; nCntBall2++)
+				{
+					if (ResolveBallCollision(m_vpBall.at(nCntBall), m_vpBall.at(nCntBall2), nCntSep) == true)
+					{// 重なっていた
+						bOverLap = true;
+					}
+				}
 			}
 
-			CBall* pBall = Collision(m_vpBall.at(nCntColl)->GetPosition(), m_fRadius, m_vpBall.at(nCntColl));
-
-			if (pBall != nullptr)
-			{// 当たっていた
-				CBall* pColl = pBall;						// 当たられた球
-				CBall* pHit = m_vpBall.at(nCntColl);		// 当たった球
-
-				if (pBall->GetPosition().z < m_vpBall.at(nCntColl)->GetPosition().z)
-				{// 自分のほうが奥にいる
-					pColl = m_vpBall.at(nCntColl);
-					pHit = pBall;
-				}
-
-				// 反射する
-				D3DXVECTOR3 posColl = pColl->GetPosition();
-				D3DXVECTOR3 rotColl = pColl->GetRotation();
-
-				// 境界線ベクトル（当たられた球の移動ベクトル）
-				D3DXVECTOR3 vecLine = DEFAULT_VECTOR3;
-				vecLine.x = (posColl.x + (sinf(rotColl.y + D3DX_PI) * m_fRadius)) - (posColl.x + (sinf(rotColl.y) * m_fRadius));
-				vecLine.z = (posColl.z + (sinf(rotColl.y + D3DX_PI) * m_fRadius)) - (posColl.z + (sinf(rotColl.y) * m_fRadius));
-
-				// 始点から現在位置へのベクトル
-				D3DXVECTOR3 vecToPos = DEFAULT_VECTOR3;
-				vecToPos.x = pos.x - (posColl.x + (sinf(rotColl.y) * m_fRadius));
-				vecToPos.y = 0.0f;
-				vecToPos.z = pos.z - (posColl.z + (sinf(rotColl.y) * m_fRadius));
-
-				// 現在の外積
-				float fPosLine = ((vecLine.z * vecToPos.x) - (vecLine.x * vecToPos.z));
-
-				// 移動平面に対する法線
-				D3DXVECTOR3 vecNor = DEFAULT_VECTOR3;
-
-				// 境界線ベクトルの右にいるか左にいるか
-				if (fPosLine < 0.0f)
-				{// 左にいる
-					vecNor.x = sinf(rotColl.y + D3DX_PI * 0.5f);
-					vecNor.z = cosf(rotColl.y + D3DX_PI * 0.5f);
-				}
-				else
-				{// 右にいる
-					vecNor.x = sinf(rotColl.y - D3DX_PI * 0.5f);
-					vecNor.z = cosf(rotColl.y - D3DX_PI * 0.5f);
-				}
-
-				// 正規化
-				D3DXVec3Normalize(&vecNor, &vecNor);
-
-				// 移動ベクトル
-				D3DXVECTOR3 vecMove = DEFAULT_VECTOR3;
-				vecMove.x = (pos.x) - (posOld.x);
-				vecMove.z = (pos.z) - (posOld.z);
-
-				// 内積
-				float fDot = (-vecMove.x * vecNor.x) + (-vecMove.z * vecNor.z);
-
-				// 反射後の移動ベクトル
-				D3DXVECTOR3 vecMoveRef = DEFAULT_VECTOR3;
-				vecMoveRef.x = vecMove.x + ((vecNor.x * fDot) * 2.0f);
-				vecMoveRef.z = vecMove.z + ((vecNor.z * fDot) * 2.0f);
-
-				// 反射後の回転軸
-				D3DXVECTOR3 vecAxis = D3DXVECTOR3(vecMoveRef.z * 1.5f, 0.0f, -(vecMoveRef.x * 1.5f));
-				D3DXVec3Normalize(&vecAxis, &vecAxis);
-
-				// 各値を設定
-				pHit->SetMove(D3DXVECTOR3(vecMoveRef.x * 2.0f, 0.0f, vecMoveRef.z * 2.0f));
-				pHit->SetRotDest(D3DXVECTOR3(0.0f, atan2f(vecMoveRef.x, vecMoveRef.z) + D3DX_PI, 0.0f));
-				pHit->SetVecAxis(vecAxis);
-
-				// 位置を戻す
-				pHit->SetPosition(pHit->GetPosOld());
-
-				// 状態を設定
-				pHit->SetState(CBall::STATE_REFLECT);
-
-				nCntColl = 0;		// 最初から当たり判定しなおす
-
-				continue;
+			if (bOverLap == false)
+			{// もう重なっていないなら抜ける
+				break;
 			}
-
-			nCntColl++;		// ぶつかってないならカウントアップ
-
-		} while (nCntColl < m_nNumBall);
+		}
 	}
 }
 
@@ -448,6 +409,82 @@ CBall* CBallManager::Collision(const D3DXVECTOR3 pos, const float fRadius, const
 	}
 
 	return nullptr;
+}
+
+//========================================================================
+// 球どうしの当たり判定
+//========================================================================
+bool CBallManager::ResolveBallCollision(CBall* pColl, CBall* pHit, const int nCntSep)
+{
+	// 重なっていたかどうか
+	bool bOverlap = false;
+
+	// それぞれの情報
+	D3DXVECTOR3 posColl = pColl->GetPosition();
+	D3DXVECTOR3 posHit = pHit->GetPosition();
+	D3DXVECTOR3 moveColl = pColl->GetMove();
+	D3DXVECTOR3 moveHit = pHit->GetMove();
+	float fRadiusColl = pColl->GetRadius();
+	float fRadiusHit = pHit->GetRadius();
+
+	// 重なっている距離を計算
+	D3DXVECTOR2 dist = D3DXVECTOR2(posColl.x - posHit.x, posColl.z - posHit.z);
+	float fDist = D3DXVec2Length(&dist);
+	float fOverlap = (fRadiusColl + fRadiusHit) - fDist;
+
+	if (fOverlap > 0.0f)
+	{// 重なっている
+		// 分離方向
+		D3DXVECTOR2 sep = (fDist > 0.0f) ? (dist / fDist) : D3DXVECTOR2(1.0f, 0.0f);
+
+		// 位置の分離
+		posColl.x += sep.x * (fOverlap * 0.1f) * 0.5f;
+		posColl.z += sep.y * (fOverlap * 0.1f) * 0.5f;
+		posHit.x -= sep.x * (fOverlap * 0.1f) * 0.5f;
+		posHit.z -= sep.y * (fOverlap * 0.1f) * 0.5f;
+
+		if (nCntSep == 0)
+		{// 一度だけ
+			// 法線方向の速度
+			D3DXVECTOR2 velRel = D3DXVECTOR2(moveColl.x - moveHit.x, moveColl.z - moveHit.z);
+			float fVsep = D3DXVec2Dot(&velRel, &sep);
+
+			if (fVsep < 0.0f)
+			{// 近づいているときだけ
+				// 法線成分を交換
+				float fImpulse = -(1.0f + BALL_COR) * fVsep * 0.5f;
+				moveColl.x += sep.x * fImpulse;
+				moveColl.z += sep.y * fImpulse;
+				moveHit.x -= sep.x * fImpulse;
+				moveHit.z -= sep.y * fImpulse;
+			}
+
+			// 更新された向き
+			D3DXVECTOR3 rotColl = D3DXVECTOR3(0.0f, atan2f(moveColl.x, moveColl.z), 0.0f);
+			D3DXVECTOR3 rotHit = D3DXVECTOR3(0.0f, atan2f(moveHit.x, moveHit.z), 0.0f);
+
+			// 向きを設定
+			pColl->SetRotation(rotColl);
+			pColl->SetRotDest(rotColl);
+			pHit->SetRotation(rotHit);
+			pHit->SetRotDest(rotHit);
+
+			// 移動量を設定
+			pColl->SetMove(moveColl);
+			pHit->SetMove(moveHit);
+		}
+
+		// 位置を設定
+		pColl->SetPosition(posColl);
+		pHit->SetPosition(posHit);
+
+		pColl->SetState(CBall::STATE_REFLECT);
+		pHit->SetState(CBall::STATE_REFLECT);
+
+		bOverlap = true;
+	}
+
+	return bOverlap;
 }
 
 //========================================================================

@@ -14,6 +14,7 @@
 #include "texture.h"
 
 #include "ball_manager.h"
+#include "grass_manager.h"
 #include "map.h"
 #include "fog.h"
 
@@ -36,18 +37,18 @@ HRESULT CStageManager::Load(void)
 	CTexture* pTexture = CManager::GetTexture();			// テクスチャへのポインタ
 
 	// テクスチャの設定
-	m_nMapTexIdx[0][0] = pTexture->Register("data\\TEXTURE\\grass.jpg");
-	m_nMapTexIdx[0][1] = pTexture->Register("data\\TEXTURE\\grass.jpg");
-	m_nMapTexIdx[1][0] = pTexture->Register("data\\TEXTURE\\grass.jpg");
-	m_nMapTexIdx[1][1] = pTexture->Register("data\\TEXTURE\\grass.jpg");
-	m_nMapTexIdx[2][0] = pTexture->Register("data\\TEXTURE\\sand.jpg");
-	m_nMapTexIdx[2][1] = pTexture->Register("data\\TEXTURE\\sand.jpg");
-	m_nMapTexIdx[3][0] = pTexture->Register("data\\TEXTURE\\gray.jpg");
-	m_nMapTexIdx[3][1] = pTexture->Register("data\\TEXTURE\\gray.jpg");
-	m_nMapTexIdx[4][0] = pTexture->Register("data\\TEXTURE\\sea.jpg");
-	m_nMapTexIdx[4][1] = pTexture->Register("data\\TEXTURE\\watersurface.jpg");
-	m_nMapTexIdx[5][0] = pTexture->Register("data\\TEXTURE\\sand.jpg");
-	m_nMapTexIdx[5][1] = pTexture->Register("data\\TEXTURE\\sand.jpg");
+	m_nMapTexIdx[STAGE_TUTORIAL][0] = pTexture->Register("data\\TEXTURE\\grass.jpg");
+	m_nMapTexIdx[STAGE_TUTORIAL][1] = pTexture->Register("data\\TEXTURE\\grass.jpg");
+	m_nMapTexIdx[STAGE_GRASS][0] = pTexture->Register("data\\TEXTURE\\grass.jpg");
+	m_nMapTexIdx[STAGE_GRASS][1] = pTexture->Register("data\\TEXTURE\\grass.jpg");
+	m_nMapTexIdx[STAGE_SAND][0] = pTexture->Register("data\\TEXTURE\\sand.jpg");
+	m_nMapTexIdx[STAGE_SAND][1] = pTexture->Register("data\\TEXTURE\\sand.jpg");
+	m_nMapTexIdx[STAGE_WATER][0] = pTexture->Register("data\\TEXTURE\\grass.jpg");
+	m_nMapTexIdx[STAGE_WATER][1] = pTexture->Register("data\\TEXTURE\\grass.jpg");
+	m_nMapTexIdx[STAGE_ROCK][0] = pTexture->Register("data\\TEXTURE\\gray.jpg");
+	m_nMapTexIdx[STAGE_ROCK][1] = pTexture->Register("data\\TEXTURE\\gray.jpg");
+	m_nMapTexIdx[STAGE_GOAL][0] = pTexture->Register("data\\TEXTURE\\sand.jpg");
+	m_nMapTexIdx[STAGE_GOAL][1] = pTexture->Register("data\\TEXTURE\\sand.jpg");
 
 	if (m_nMapTexIdx[0][0] == -1 || m_nMapTexIdx[0][1] == -1)
 	{// テクスチャが設定できていない
@@ -117,8 +118,9 @@ void CStageManager::Update(void)
 	CDebugProc* pDebug = CManager::GetDebugProc();
 	CBallManager* pBallManager = CManager::GetBallManager();
 
-	if (pBallManager->GetPosition().z + 30.0f > ((CManager::GetCenter().z + CManager::GetLimit().y) / (float)STAGE_MAX) * (m_stage + 1))
-	{// ステージの境目に到着しそう
+	if (pBallManager->GetPosition().z + 30.0f > ((CManager::GetCenter().z + CManager::GetLimit().y) / (float)STAGE_MAX) * (m_stage + 1) &&
+		m_stage != STAGE_GOAL)
+	{// ステージの境目に到着しそう/ゴールにつくまで
 		// フォグを遷移
 		Transition();
 
@@ -169,20 +171,14 @@ void CStageManager::Set(const int stage)
 	CManager::GetMap()->BindTexture(m_nMapTexIdx[m_stage]);
 
 	// マップの描画方法を設定
-	if (m_stage == STAGE_WATER)
-	{// 水場
-		CManager::GetMap()->SetType(CMap::TYPE_ADD);
-	}
-	else
-	{// 他
-		CManager::GetMap()->SetType(CMap::TYPE_NORMAL);
-	}
+	CManager::GetMap()->SetType(CMap::TYPE_NORMAL);
 
 	// 遷移カウンターリセット
 	m_nTransCounter = 0;
 
 	// フォグを取得
 	CFog* pFog = CManager::GetFog();
+	bool bFog = pFog->GetEnable();
 
 	if (pFog == nullptr)
 	{// NULLチェック
@@ -218,7 +214,7 @@ void CStageManager::Set(const int stage)
 
 	case STAGE_WATER:			// 水場
 		pFog->SetColor(D3DXCOLOR(0.734f, 0.7861f, 0.7979f, 1.0f));
-		pFog->SetRadiusDest(1000.0f, 2500.0f);
+		pFog->SetRadiusDest(500.0f, 2000.0f);
 
 		break;
 
@@ -226,8 +222,15 @@ void CStageManager::Set(const int stage)
 		pFog->SetColor(D3DXCOLOR(0.7868f, 0.7244f, 0.6488f, 1.0f));
 		pFog->SetRadiusDest(2000.0f, 3000.0f);
 
+		CManager::GetMap()->ReadData("data\\goal.bin");
+		CManager::GetGrassManager()->HeightCalcAll();
+		CManager::GetGrassManager()->SetVertexAll();
+
 		break;
 	}
+
+	// フォグの状態を元に戻す
+	pFog->SetEnable(bFog);
 }
 
 //========================================================================

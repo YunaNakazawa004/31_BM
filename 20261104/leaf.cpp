@@ -179,8 +179,8 @@ void CLeaf::Update(void)
 	m_rotShake.x += sinf(m_fShake) * SHAKE_VALUE;
 
 	// “–‚½‚è”»’è‚ðŒ³‚É–ß‚·
-	m_rotColl.x += (0.0f - m_rotColl.x) * 0.005f;
-	m_rotColl.z += (0.0f - m_rotColl.z) * 0.005f;
+	m_rotColl.x += (0.0f - m_rotColl.x) * 0.001f;
+	m_rotColl.z += (0.0f - m_rotColl.z) * 0.001f;
 }
 
 //========================================================================

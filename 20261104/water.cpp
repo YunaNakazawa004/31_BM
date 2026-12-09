@@ -127,7 +127,7 @@ HRESULT CWater::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot,
 	CMeshFieldM::Init(pos, rot, block, size);
 
 	// êFê›íË
-	SetColor(D3DXCOLOR(0.8f, 0.7f, 0.4f, 0.8f));
+	SetColor(D3DXCOLOR(0.8f, 0.7f, 0.5f, 0.8f));
 
 	return S_OK;
 }

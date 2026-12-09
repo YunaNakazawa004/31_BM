@@ -17,6 +17,7 @@
 #include "particleX.h"
 #include "effect_batching.h"
 #include "stage_manager.h"
+#include "goal.h"
 
 #include <iostream>
 #include <fstream>
@@ -191,7 +192,7 @@ void CGrassManager::Draw(void)
 		}
 
 		// 頂点情報を設定
-		m_vpGrass.at(nCntGrass)->SetVertex(pVtx);
+		m_vpGrass.at(nCntGrass)->SetVertex(pVtx, false);
 
 		pVtx += NUM_VTX * nGrassNum;
 
@@ -248,6 +249,29 @@ D3DXMATRIX CGrassManager::GetMatrix(void)
 }
 
 //========================================================================
+// 全ての頂点を設定
+//========================================================================
+void CGrassManager::SetVertexAll(void)
+{
+	VERTEX_3D* pVtx;
+	int nGrassNum = CGrass::GetNum();
+
+	// 頂点バッファをロックし、頂点情報へのポインタを取得
+	m_pVtxBuff->Lock(0, 0, (void**)&pVtx, 0);
+
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		// 頂点情報を設定
+		m_vpGrass.at(nCntGrass)->SetVertex(pVtx, true);
+
+		pVtx += NUM_VTX * nGrassNum;
+	}
+
+	// 頂点バッファをアンロックする
+	m_pVtxBuff->Unlock();
+}
+
+//========================================================================
 // 当たり判定
 //========================================================================
 bool CGrassManager::CollisionAll(const D3DXVECTOR3 pos, const float fRadius)
@@ -275,6 +299,17 @@ bool CGrassManager::CollisionAll(const D3DXVECTOR3 pos, const float fRadius)
 	}
 
 	return bColl;
+}
+
+//========================================================================
+// 高さを計算
+//========================================================================
+void CGrassManager::HeightCalcAll(void)
+{
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		m_vpGrass.at(nCntGrass)->HeightCalc();
+	}
 }
 
 //========================================================================
@@ -330,12 +365,15 @@ void CGrassManager::Random(const int nValue)
 		pos.y = center.y + posOff.y;
 		pos.z = center.z + posOff.z + (rand() % (int)(fLengthAreaZ));
 
-		// 生成
-		m_vpGrass.push_back(CGrass::Create(pos, rot, pVtx));
-		pVtx += NUM_VTX * CGrass::GetNum();
-		m_nNumGrass++;
-		nCount++;
+		if (CManager::GetGoal()->Collision(pos, 20.0f) == false)
+		{// ゴールの周りには生成しない
+			// 生成
+			m_vpGrass.push_back(CGrass::Create(pos, rot, pVtx));
+			pVtx += NUM_VTX * CGrass::GetNum();
+			m_nNumGrass++;
+		}
 
+		nCount++;
 		nLoopNum++;		// 試行回数をカウント
 
 		if (nLoopNum > ERROR_NUM)

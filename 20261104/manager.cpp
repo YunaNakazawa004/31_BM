@@ -45,6 +45,7 @@
 #include "grass_manager.h"
 #include "time_manager.h"
 #include "stage_manager.h"
+#include "shadow.h"
 
 #include "effect2D.h"
 #include "effect3D.h"
@@ -327,6 +328,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	CWater::Load();
 	CGrass::Load();
 	CStageManager::Load();
+	CShadow::Load();
 	CFlower::Load();
 	CGoal::Load("data\\MODEL\\goaltree.x");
 	CMap::Load("data\\TEXTURE\\grass.jpg", "data\\TEXTURE\\sand.jpg");
@@ -352,8 +354,8 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// 水面の生成
 	if (m_pWater == nullptr)
 	{// NULLチェック
-		m_pWater = CWater::Create(D3DXVECTOR3(0.0f, 20.0f, 0.0f),
-			DEFAULT_VECTOR3, D3DXVECTOR2(2.0f, 2.0f), D3DXVECTOR2(5000.0f, 5000.0f));
+		m_pWater = CWater::Create(D3DXVECTOR3(0.0f, -20.0f, 5000.0f),
+			DEFAULT_VECTOR3, D3DXVECTOR2(5.0f, 10.0f), D3DXVECTOR2(500.0f, 500.0f));
 
 		if (m_pWater == nullptr)
 		{// NULLチェック
@@ -391,6 +393,19 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	// 配置オブジェクトの読み込み
 	//CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
 
+	// ゴールの生成
+	if (m_pGoal == nullptr)
+	{// NULLチェック
+		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, (GetCenter().z + GetLimit().y) - 1000.0f));
+
+		if (m_pGoal == nullptr)
+		{// NULLチェック
+			OutputDebugStringA("! ! ! ゴールの生成に失敗しました ! ! !\n");
+
+			return E_FAIL;
+		}
+	}
+
 	// 草の生成
 	if (m_pGrassManager == nullptr)
 	{// NULLチェック
@@ -407,19 +422,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 500.0f), DEFAULT_VECTOR3);
 	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 700.0f), DEFAULT_VECTOR3);
 	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 900.0f), DEFAULT_VECTOR3);
-
-	// ゴールの生成
-	if (m_pGoal == nullptr)
-	{// NULLチェック
-		m_pGoal = CGoal::Create(D3DXVECTOR3(0.0f, 0.0f, (GetCenter().z + GetLimit().y) - 1000.0f));
-
-		if (m_pGoal == nullptr)
-		{// NULLチェック
-			OutputDebugStringA("! ! ! ゴールの生成に失敗しました ! ! !\n");
-
-			return E_FAIL;
-		}
-	}
+	CFlower::Create(D3DXVECTOR3(-300.0f, 0.0f, 9000.0f), DEFAULT_VECTOR3);
 
 	// FPSカウンタを初期化
 	m_nCountFPS = 0;
@@ -447,6 +450,7 @@ void CManager::Uninit(void)
 	CBall::Unload();
 
 	// オブジェクトのテクスチャを破棄
+	CShadow::Unload();
 	CStageManager::Unload();
 	CWallMM::Unload();
 	CNumber::Unload();
@@ -849,8 +853,8 @@ void CManager::Reset(void)
 	// 水面の生成
 	if (m_pWater == nullptr)
 	{// NULLチェック
-		m_pWater = CWater::Create(D3DXVECTOR3(1000.0f, -100.0f, 0.0f), DEFAULT_VECTOR3, D3DXVECTOR2(100.0f, 300.0f), D3DXVECTOR2(100.0f, 100.0f));
-
+		m_pWater = CWater::Create(D3DXVECTOR3(0.0f, -20.0f, 5000.0f),
+			DEFAULT_VECTOR3, D3DXVECTOR2(5.0f, 10.0f), D3DXVECTOR2(500.0f, 500.0f));
 		if (m_pWater == nullptr)
 		{// NULLチェック
 			OutputDebugStringA("! ! ! 水面の生成に失敗しました ! ! !\n");
@@ -874,21 +878,6 @@ void CManager::Reset(void)
 	// 配置オブジェクトの読み込み
 	//CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
 
-	// 草の生成
-	if (m_pGrassManager == nullptr)
-	{// NULLチェック
-		m_pGrassManager = CGrassManager::Create(50000);
-
-		if (m_pGrassManager == nullptr)
-		{// NULLチェック
-			OutputDebugStringA("! ! ! 草の生成に失敗しました ! ! !\n");
-		}
-	}
-
-	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 500.0f), DEFAULT_VECTOR3);
-	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 700.0f), DEFAULT_VECTOR3);
-	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 900.0f), DEFAULT_VECTOR3);
-
 	// ゴールの生成
 	if (m_pGoal == nullptr)
 	{// NULLチェック
@@ -899,6 +888,22 @@ void CManager::Reset(void)
 			OutputDebugStringA("! ! ! ゴールの生成に失敗しました ! ! !\n");
 		}
 	}
+
+	// 草の生成
+	if (m_pGrassManager == nullptr)
+	{// NULLチェック
+		m_pGrassManager = CGrassManager::Create(70000);
+
+		if (m_pGrassManager == nullptr)
+		{// NULLチェック
+			OutputDebugStringA("! ! ! 草の生成に失敗しました ! ! !\n");
+		}
+	}
+
+	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 500.0f), DEFAULT_VECTOR3);
+	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 700.0f), DEFAULT_VECTOR3);
+	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 900.0f), DEFAULT_VECTOR3);
+	CFlower::Create(D3DXVECTOR3(-300.0f, 0.0f, 9000.0f), DEFAULT_VECTOR3);
 }
 
 //========================================================================

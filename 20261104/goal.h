@@ -38,7 +38,7 @@ public:
 
 	float GetRadius(void) { return m_fRadius; }
 	bool Collision(const D3DXVECTOR3 pos, const float fRadius);
-	void SetGoal(const int nGrow);
+	void SetGoal(void);
 
 	void SetNutrition(const float fWater, const float fEnergy);
 
@@ -48,8 +48,10 @@ private:
 	int m_nCounter;				// 汎用カウンター
 	int m_nNearVtx;				// マップ上の頂点
 	CObjectX* m_pLeaf;			// 葉部分
+	D3DXCOLOR m_firstCol;		// 最初の色
 	bool m_bGoal;				// ゴール
 	int m_nGrow;				// 成長度
+	float m_fNutrition;			// 栄養分
 	float m_fWater;				// 水分
 	float m_fEnergy;			// 養分
 };

@@ -52,7 +52,8 @@ public:
 	void SetColorWOAlpha(D3DXCOLOR col);
 	D3DXCOLOR GetColor(void) { return m_col; }
 
-	void SetVertex(VERTEX_3D* pVtx);
+	void SetVertex(VERTEX_3D* pVtx, const bool bAll);
+	void HeightCalc(void);
 
 	bool GetUpdate(void) { return m_bUpdate; }
 

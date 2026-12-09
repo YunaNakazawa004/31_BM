@@ -21,8 +21,8 @@ public:
 		STAGE_TUTORIAL = 0,		// チュートリアル
 		STAGE_GRASS,			// 草原
 		STAGE_SAND,				// 砂場
-		STAGE_ROCK,				// 岩場
 		STAGE_WATER,			// 水場
+		STAGE_ROCK,				// 岩場
 		STAGE_GOAL,				// ゴール
 		STAGE_MAX
 	};

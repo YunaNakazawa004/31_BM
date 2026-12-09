@@ -252,11 +252,6 @@ void CObject3D::Draw(void)
 	CTexture* pTexture = CManager::GetTexture();			// テクスチャへのポインタ
 	D3DXMATRIX mtxRot, mtxTrans, mtxScale;		// 計算用マトリックス
 
-	// アルファテストを有効にする
-	pDevice->SetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
-	pDevice->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
-	pDevice->SetRenderState(D3DRS_ALPHAREF, 100);
-
 	// ワールドマトリックスの初期化
 	D3DXMatrixIdentity(&m_mtxWorld);
 
@@ -288,11 +283,6 @@ void CObject3D::Draw(void)
 	pDevice->DrawPrimitive(D3DPT_TRIANGLESTRIP,
 		0,		// 描画する最初の頂点インデックス
 		2);		// 描画するプリミティブ数
-
-	// アルファテストを無効にする
-	pDevice->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
-	pDevice->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_ALWAYS);
-	pDevice->SetRenderState(D3DRS_ALPHAREF, 100);
 }
 
 //========================================================================

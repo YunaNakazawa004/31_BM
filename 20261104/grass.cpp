@@ -258,11 +258,12 @@ void CGrass::SetColorWOAlpha(D3DXCOLOR col)
 //========================================================================
 // 頂点情報を設定
 //========================================================================
-void CGrass::SetVertex(VERTEX_3D* pVtx)
+void CGrass::SetVertex(VERTEX_3D* pVtx, const bool bAll)
 {
 	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
 	{
-		m_vpGrass.at(nCntGrass)->SetVertexPos(m_mtxWorld, pVtx + (nCntGrass * NUM_VTX), m_bMove);
+		// 全てを設定するか、葉ごとに設定するか
+		m_vpGrass.at(nCntGrass)->SetVertexPos(m_mtxWorld, pVtx + (nCntGrass * NUM_VTX), (bAll) ? true : m_bMove);
 
 		if (m_colOld != m_col)
 		{// 色が変わっている
@@ -326,6 +327,17 @@ void CGrass::Collision(const D3DXVECTOR3 pos, const float fRadius)
 		rotColl.x += (rotDest.x - rotColl.x) * 0.01f;
 		rotColl.z += (rotDest.z - rotColl.z) * 0.01f;
 		m_vpGrass.at(nCntGrass)->SetRotColl(rotColl);
+	}
+}
+
+//========================================================================
+// 高さを計算
+//========================================================================
+void CGrass::HeightCalc(void)
+{
+	for (int nCntGrass = 0; nCntGrass < m_nNumGrass; nCntGrass++)
+	{
+		m_vpGrass.at(nCntGrass)->HeightCalc(m_mtxWorld);
 	}
 }
 

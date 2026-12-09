@@ -46,7 +46,7 @@ public:
 
 private:
 	static int m_aIdxModel[TYPE_MAX];		// モデルのインデックス
-	static int m_nNumClose;		// つぼみ状態の花の数
+	static int m_nNumFlower;	// 花の数
 	CShadowSt* m_pShadowSt;		// ステンシルシャドウ
 	float m_fRadius;			// 半径
 	int m_type;					// 現在の種類
