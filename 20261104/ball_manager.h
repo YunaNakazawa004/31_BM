@@ -53,6 +53,7 @@ private:
 	float m_fRadius;		// 規定の半径
 	float m_fSpeed;			// 規定の回転速度
 	float m_fSpeedInertia;	// 規定の回転の慣性
+	int m_nCounter;			// 汎用カウンター
 
 	D3DXVECTOR3 m_pos;			// マネージャーの位置（風の間）
 	CWind* m_pWindLeft;			// 左側の風

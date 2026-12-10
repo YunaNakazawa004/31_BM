@@ -195,7 +195,7 @@ void CBallManager::Update(void)
 				m_vpBall.at(nCntBall)->SetEnergy(m_vpBall.at(nCntBall)->GetEnergy() + 1.0f);
 			}
 
-			if (m_vpBall.at(nCntBall)->GetWater() > 0.0f)
+			if (m_vpBall.at(nCntBall)->GetWater() > 0.0f && m_nCounter % 5 == 0)
 			{// …‚ðŽ‚Á‚Ä‚¢‚é‚Æ‚«
 				// ƒS[ƒ‹‚Æ‚Ì“–‚½‚è”»’è
 				if (CManager::GetGoal()->Collision(m_vpBall.at(nCntBall)->GetPosition(), m_vpBall.at(nCntBall)->GetRadius()) == true)
@@ -214,6 +214,11 @@ void CBallManager::Update(void)
 					m_vpBall.at(nCntBall)->SetRadius(m_vpBall.at(nCntBall)->GetRadius() - 2.0f);
 					m_vpBall.at(nCntBall)->SetEnergy(0.0f);
 				}
+			}
+
+			if (m_vpBall.at(nCntBall)->GetState() == CBall::STATE_REFLECT)
+			{// ”½ŽËó‘Ô‚È‚çƒXƒLƒbƒv
+				continue;
 			}
 
 			// •—‚Ì‰e‹¿—p‚Ì•Ï”
@@ -297,6 +302,8 @@ void CBallManager::Update(void)
 			}
 		}
 	}
+
+	m_nCounter++;
 }
 
 //========================================================================
@@ -454,14 +461,20 @@ bool CBallManager::ResolveBallCollision(CBall* pColl, CBall* pHit, const int nCn
 			D3DXVECTOR3 rotColl = D3DXVECTOR3(0.0f, atan2f(moveColl.x, moveColl.z) + D3DX_PI, 0.0f);
 			D3DXVECTOR3 rotHit = D3DXVECTOR3(0.0f, atan2f(moveHit.x, moveHit.z) + D3DX_PI, 0.0f);
 
+			// ‰ñ“]—Ê‚ðŒvŽZ
+			float fSpeedColl = sqrtf(moveColl.x * moveColl.x + moveColl.z * moveColl.z);
+			float fSpeedHit = sqrtf(moveHit.x * moveHit.x + moveHit.z * moveHit.z);
+			float fValueRotColl = fSpeedColl / fRadiusColl;
+			float fValueRotHit = fSpeedHit / fRadiusHit;
+
 			// Œü‚«‚ðÝ’è
-			if (moveColl.x > 0.0f || moveColl.z > 0.0f)
+			if (fSpeedColl > 0.0f)
 			{// ˆÚ“®—Ê‚ª‚ ‚é‚Æ‚«
 				pColl->SetRotation(rotColl);
 				pColl->SetRotDest(rotColl);
 			}
 
-			if (moveHit.x > 0.0f || moveHit.z > 0.0f)
+			if (fSpeedHit > 0.0f)
 			{// ˆÚ“®—Ê‚ª‚ ‚é‚Æ‚«
 				pHit->SetRotation(rotHit);
 				pHit->SetRotDest(rotHit);
@@ -470,12 +483,6 @@ bool CBallManager::ResolveBallCollision(CBall* pColl, CBall* pHit, const int nCn
 			// ˆÚ“®—Ê‚ðÝ’è
 			pColl->SetMove(moveColl);
 			pHit->SetMove(moveHit);
-
-			// ‰ñ“]—Ê‚ðŒvŽZ
-			float fSpeedColl = sqrtf(moveColl.x * moveColl.x + moveColl.z * moveColl.z);
-			float fSpeedHit = sqrtf(moveHit.x * moveHit.x + moveHit.z * moveHit.z);
-			float fValueRotColl = fSpeedColl / fRadiusColl;
-			float fValueRotHit = fSpeedHit / fRadiusHit;
 
 			// ãŒÀ
 			if (fValueRotColl > 1.0f)
