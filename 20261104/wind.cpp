@@ -355,11 +355,11 @@ D3DXMATRIX CWind::MatrixCalc(void)
 //========================================================================
 // •—‚É‚æ‚é‰e‹¿‚ðŒvŽZ
 //========================================================================
-void CWind::WindAffect(CBall* pBall, D3DXVECTOR3* rotDest, float* fAddValueRot)
+bool CWind::WindAffect(CBall* pBall, float* pSumAngle, float* pAddValueRot)
 {
 	if (pBall == nullptr)
 	{// NULLƒ`ƒFƒbƒN
-		return;
+		return false;
 	}
 
 	// ƒ[ƒJƒ‹•Ï”
@@ -368,32 +368,28 @@ void CWind::WindAffect(CBall* pBall, D3DXVECTOR3* rotDest, float* fAddValueRot)
 	D3DXVECTOR3 ballRotDest = pBall->GetRotDest();
 	float fWindAngle = atan2f(-m_vec.x, -m_vec.z);
 	float fDistAngle = atan2f(distVec.x, distVec.z);
-	*rotDest = pBall->GetRotDest();
-	*fAddValueRot = 0.0f;
+	*pAddValueRot = 0.0f;
 
-	// Šp“x‚ÌŒvŽZ
 	CorrectAngle(&fWindAngle, fWindAngle - fDistAngle);
 	float fSumAngle = (fWindAngle + fDistAngle) / 2.0f;
 	CorrectAngle(&fSumAngle, fSumAngle - ballRotDest.y);
 
-	// •½–Ê‹——£
 	D3DXVECTOR2 dist = D3DXVECTOR2(GetPosition().x - pBall->GetPosition().x, GetPosition().z - pBall->GetPosition().z);
 	float fDist = D3DXVec2Length(&dist);
 
-	if (fDist > RADIUS)
-	{// ‰“‚·‚¬‚éê‡‚Í–³Ž‹
-		return;
+	if (fDist > RADIUS) 
+	{// ‰“‚¢ 
+		return false; 
 	}
 
-	// Œü‚«‚ðÝ’è
-	ballRotDest.y += (fSumAngle - ballRotDest.y) * m_fAffect;
-	*rotDest = ballRotDest;
+	*pSumAngle = fSumAngle;
+	*pAddValueRot = m_fStrength * 0.0001f * ((RADIUS - fDist) * 0.01f);
 
-	// ‰ñ“]—Ê‚ðÝ’è
-	*fAddValueRot = m_fStrength * 0.0001f * ((RADIUS - fDist) * 0.01f);
+	//D3DXVECTOR3 ballPos = pBall->GetPosition();
+	//pDebug->Print("WIND pos:%f %f dist:%f windAng:%f distAng:%f sum:%f rotDest:%f valRot:%f\n",
+	//	ballPos.x, ballPos.z, fDist, fWindAngle, fDistAngle, fSumAngle, ballRotDest.y, pBall->GetValueRot());
 
-	pDebug->Print("WIND dist:%f windAng:%f distAng:%f sum:%f rotDest:%f valRot:%f\n",
-		fDist, fWindAngle, fDistAngle, fSumAngle, ballRotDest.y, pBall->GetValueRot());
+	return true;
 }
 
 //========================================================================

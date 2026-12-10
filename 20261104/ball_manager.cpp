@@ -221,18 +221,54 @@ void CBallManager::Update(void)
 				continue;
 			}
 
-			// 風の影響用の変数
-			D3DXVECTOR3 rotDestL, rotDestR;
-			float fAddValueRotL, fAddValueRotR;
+			// 風の計算用
+			float fSumL = 0.0f, fSumR = 0.0f;
+			float fAddValueRotL = 0.0f, fAddValueRotR = 0.0f;
+			bool bWindL = m_pWindLeft->WindAffect(m_vpBall.at(nCntBall), &fSumL, &fAddValueRotL);
+			bool bWindR = m_pWindRight->WindAffect(m_vpBall.at(nCntBall), &fSumR, &fAddValueRotR);
 
-			// 左右の風の影響
-			m_pWindLeft->WindAffect(m_vpBall.at(nCntBall), &rotDestL, &fAddValueRotL);
-			m_pWindRight->WindAffect(m_vpBall.at(nCntBall), &rotDestR, &fAddValueRotR);
+			if (bWindL == true || bWindR == true)
+			{// 有効な風があった
+				// 目標を移動ベクトルとして合成
+				D3DXVECTOR3 dirSum = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
 
-			CorrectAngle(&rotDestL.y, rotDestL.y - rotDestR.y);
+				if (bWindL == true)
+				{// 左の風が有効だった 
+					dirSum += D3DXVECTOR3(-sinf(fSumL), 0.0f, -cosf(fSumL));
+				}
 
-			// 球に設定
-			m_vpBall.at(nCntBall)->SetRotDest((rotDestL + rotDestR) * 0.5f);
+				if (bWindR == true)
+				{// 右の風が有効だった 
+					dirSum += D3DXVECTOR3(-sinf(fSumR), 0.0f, -cosf(fSumR));
+				}
+
+				if (D3DXVec3Length(&dirSum) > 0.0001f)
+				{// 値がある
+					D3DXVECTOR3 rotDest = m_vpBall.at(nCntBall)->GetRotDest();
+					float fTarget = atan2f(-dirSum.x, -dirSum.z);
+					CorrectAngle(&fTarget, fTarget - rotDest.y);
+
+					float fAffect = 0.0f;
+					int nWind = 0;
+
+					// それぞれの影響力
+					if (bWindL == true)
+					{// 左の風が有効だった 
+						fAffect += m_pWindLeft->GetAffect(); nWind++;
+					}
+
+					if (bWindR == true)
+					{// 右の風が有効だった 
+						fAffect += m_pWindRight->GetAffect(); nWind++;
+					}
+
+					// 目的の向きを算出
+					rotDest.y += (fTarget - rotDest.y) * (fAffect / (float)nWind);
+					m_vpBall.at(nCntBall)->SetRotDest(rotDest);
+				}
+			}
+
+			// 回転量を設定
 			m_vpBall.at(nCntBall)->AddValueRot(fAddValueRotL + fAddValueRotR);
 		}
 
@@ -496,7 +532,7 @@ bool CBallManager::ResolveBallCollision(CBall* pColl, CBall* pHit, const int nCn
 			}
 
 			// 回転量を設定
-			pColl->SetValueRot(fValueRotColl);	
+			pColl->SetValueRot(fValueRotColl);
 			pHit->SetValueRot(fValueRotHit);
 		}
 

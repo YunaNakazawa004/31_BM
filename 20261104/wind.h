@@ -36,13 +36,14 @@ public:
 
 	D3DXMATRIX MatrixCalc(void);
 
-	void WindAffect(CBall* pBall, D3DXVECTOR3* rotDest, float* fAddValueRot);
+	bool WindAffect(CBall* pBall, float* pSumAngle, float* pAddValueRot);
 	void StickControll(CInputJoypad::JOYKEY joykey);
 	void AutoMove(const D3DXVECTOR3 move);
 	void RandomRot(const float fValue);
 	void SetSpeed(const float fSpeed) { m_fSpeed = fSpeed; }
 
 	void SetStrength(const float fStrength) { m_fStrength = fStrength; }
+	float GetAffect(void) { return m_fAffect; }
 	D3DXVECTOR3 GetVec(void) { return m_vec; }
 
 private:
