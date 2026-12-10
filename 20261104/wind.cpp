@@ -366,7 +366,7 @@ void CWind::WindAffect(CBall* pBall, D3DXVECTOR3* rotDest, float* fAddValueRot)
 	CDebugProc* pDebug = CManager::GetDebugProc();
 	D3DXVECTOR3 distVec = GetPosition() - pBall->GetPosition();
 	D3DXVECTOR3 ballRotDest = pBall->GetRotDest();
-	float fWindAngle = atan2f(m_vec.x, m_vec.z);
+	float fWindAngle = atan2f(-m_vec.x, -m_vec.z);
 	float fDistAngle = atan2f(distVec.x, distVec.z);
 	*rotDest = pBall->GetRotDest();
 	*fAddValueRot = 0.0f;
@@ -391,6 +391,9 @@ void CWind::WindAffect(CBall* pBall, D3DXVECTOR3* rotDest, float* fAddValueRot)
 
 	// ‰ñ“]—Ê‚ðÝ’è
 	*fAddValueRot = m_fStrength * 0.0001f * ((RADIUS - fDist) * 0.01f);
+
+	pDebug->Print("WIND dist:%f windAng:%f distAng:%f sum:%f rotDest:%f valRot:%f\n",
+		fDist, fWindAngle, fDistAngle, fSumAngle, ballRotDest.y, pBall->GetValueRot());
 }
 
 //========================================================================
