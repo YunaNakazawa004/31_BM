@@ -28,6 +28,7 @@
 #define RADIUS		(500.0f)								// 半径
 #define LEAFSIZE	(D3DXVECTOR3(12.0f, 15.0f, 12.0f))		// 葉のサイズ
 #define DESTCOLOR	(D3DXCOLOR(0.3f, 0.1f, 0.0f,1.0f))		// 目標の色
+#define MAX_NURT	(500.0f)								// 必要な栄養分
 
 //************************************************************************
 // 静的メンバ変数宣言
@@ -194,37 +195,51 @@ void CGoal::Update(void)
 	// 更新する
 	SetUpdate(true);
 
+	if (CManager::GetCamera()->GetAnimFinish() == true)
+	{// カメラアニメーションが終わった
+		m_bGoal = true;
+	}
+
 	if (m_bGoal == true)
 	{// ゴールした
 		if (m_nCounter <= 100.0f)
 		{// 目標の成長度に到達してないとき
 			m_pLeaf->SetScale(m_pLeaf->GetScale() + (LEAFSIZE - m_pLeaf->GetScale()) * ((float)m_nCounter / 100.0f));
-
-			m_nCounter++;
 		}
+		else
+		{// 到達したとき
+			//CParticleX::Create("data\\MODEL\\leaf000.x", GetPosition(), 1, 3, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI * 0.1f, FULL_PI * 0.2f, FULL_PI * 0.1f),
+			//	D3DXVECTOR3(5.0f, 5.0f, 5.0f), 0.97f, CParticleX::TYPE_NORMAL, 2.0f, 100, 5.0f, true, 300.0f);
+			//CParticleX::Create("data\\MODEL\\leaf001.x", GetPosition(), 1, 2, D3DXVECTOR3(0.0f, 1.0f, 0.0f), D3DXVECTOR3(FULL_PI * 0.1f, FULL_PI * 0.2f, FULL_PI * 0.1f),
+			//	D3DXVECTOR3(5.0f, 5.0f, 5.0f), 0.97f, CParticleX::TYPE_NORMAL, 2.0f, 100, 3.0f, true, 300.0f);
+		}
+
+		m_nCounter++;
 	}
 
-	// 現在の色
-	D3DXCOLOR colCorrect = GetColor();
-	SetColor(colCorrect + (DESTCOLOR - m_firstCol) * ((m_fWater + m_fEnergy) / 500.0f));
+	if (m_fNutrition < MAX_NURT)
+	{// まだ足りてないとき
+		// 現在の色
+		D3DXCOLOR colCorrect = GetColor();
+		SetColor(colCorrect + (DESTCOLOR - m_firstCol) * ((m_fWater + m_fEnergy) / MAX_NURT));
 
-	// 加算
-	m_fNutrition += m_fWater + m_fEnergy;
+		// 加算
+		m_fNutrition += m_fWater + m_fEnergy;
 
-	// 使ったらリセット
-	m_fWater = 0.0f;
-	m_fEnergy = 0.0f;
-
-	if (m_fNutrition >= 500.0f)
+		// 使ったらリセット
+		m_fWater = 0.0f;
+		m_fEnergy = 0.0f;
+	}
+	else if(m_fNutrition >= MAX_NURT && m_fNutrition < 1000.0f)
 	{// 十分な栄養を得た
 		// ゴールを設定
 		SetGoal();
+
+		m_fNutrition = 1000.0f;
 	}
 
 	CDebugProc* pDebug = CManager::GetDebugProc();
-	pDebug->Print("m_fWater %f\n", m_fWater);
-	pDebug->Print("m_fEnergy %f\n", m_fEnergy);
-	pDebug->Print("colCorrect %f %f %f %f\n", colCorrect.r, colCorrect.g, colCorrect.b, colCorrect.a);
+	pDebug->Print("m_fNutrition %f\n", m_fNutrition);
 }
 
 //========================================================================
@@ -258,6 +273,22 @@ bool CGoal::Collision(const D3DXVECTOR3 pos, const float fRadius)
 void CGoal::SetGoal(void)
 {
 	// カメラの設定
+	CCamera* pCamera = CManager::GetCamera();
+
+	// 種類変更
+	pCamera->SetType(CCamera::TYPE_ANIM);
+
+	// カメラアニメーションリセット
+	pCamera->ResetAnimFinish();
+
+	// 視点位置変更
+	D3DXVECTOR3 posVDest = pCamera->GetPositionV();
+	D3DXVECTOR3 posRDest = CManager::GetGoal()->GetPosition();
+	posVDest.y -= 200.0f;
+	posRDest.y += 300.0f;
+
+	pCamera->SetPosDest(posVDest, posRDest);
+	pCamera->SetDistance(400.0f);
 }
 
 //========================================================================

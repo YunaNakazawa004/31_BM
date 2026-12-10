@@ -33,6 +33,7 @@ public:
 		TYPE_SOLO,				// 単体カメラ
 		TYPE_ROTATION,			// 定点周回カメラ
 		TYPE_STOP,				// 定点カメラ
+		TYPE_ANIM,				// カメラアニメーション
 		TYPE_MAX
 	}TYPE;
 
@@ -45,13 +46,16 @@ public:
 
 	void SetCamera(void);
 	void SetPosition(D3DXVECTOR3 posV, D3DXVECTOR3 posR, D3DXVECTOR3 rot, TYPE type);
+	void SetPosDest(D3DXVECTOR3 posV, D3DXVECTOR3 posR);
 	void SetRotation(const D3DXVECTOR3 rot);
 	void SetAngle(float fAngle);
+	void SetDistance(float fDistance);
 	void SetViewAngle(float fViewAngle);
 	void SetVecU(const D3DXVECTOR3 vecU);
 	void SetShake(const float fValue);
 	void SetType(const TYPE type) { m_type = type; }
 	void SetFollow(CObject* pFollow);
+	void ResetAnimFinish(void) { m_bAnimFinish = false; }
 	void CalcViewFrustum(void);
 	bool IsInside(const D3DXVECTOR3 pos, const float fRadius);
 
@@ -62,6 +66,7 @@ public:
 	float GetAngle(void) { return m_fAngle; }
 	float GetDistance(const D3DXVECTOR3 pos);
 	int GetType(void) { return m_type; }
+	bool GetAnimFinish(void) { return m_bAnimFinish; }
 
 	void CorrectAngle(float* pAngle, float fAngle);
 
@@ -77,6 +82,7 @@ private:
 	float m_fAngle;					// 上下移動用の角度
 	float m_fAngleDest;				// 目的の上下移動用の角度
 	float m_fDistance;				// 視点と注視点の距離
+	float m_fDistanceDest;			// 目的の視点と注視点の距離
 	float m_fRDistance;				// 注視点の差異
 	float m_fViewAngle;				// 視野角
 	float m_fMoveVA;				// 視野角の増加量
@@ -87,6 +93,7 @@ private:
 	CObject* m_pFollow;				// 追従対象
 	D3DXPLANE m_aPlane[6];			// 視錐台
 	bool m_bShake;					// カメラの振動
+	bool m_bAnimFinish;				// アニメーション終了かどうか
 };
 
 #endif

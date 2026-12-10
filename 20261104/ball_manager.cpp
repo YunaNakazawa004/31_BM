@@ -195,7 +195,7 @@ void CBallManager::Update(void)
 				m_vpBall.at(nCntBall)->SetEnergy(m_vpBall.at(nCntBall)->GetEnergy() + 1.0f);
 			}
 
-			if (m_vpBall.at(nCntBall)->GetWater() > 0.0f && m_nCounter % 5 == 0)
+			if (m_vpBall.at(nCntBall)->GetWater() > 0.0f && m_nCounter % 20 == 0)
 			{// …‚ğ‚Á‚Ä‚¢‚é‚Æ‚«
 				// ƒS[ƒ‹‚Æ‚Ì“–‚½‚è”»’è
 				if (CManager::GetGoal()->Collision(m_vpBall.at(nCntBall)->GetPosition(), m_vpBall.at(nCntBall)->GetRadius()) == true)

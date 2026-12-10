@@ -67,6 +67,7 @@ CCamera::CCamera()
 	m_fAngle = 0.0f;
 	m_fAngleDest = 0.0f;
 	m_fDistance = 0.0f;
+	m_fDistanceDest = 0.0f;
 	m_fRDistance = 0.0f;
 	m_fViewAngle = 0.0f;
 	m_fMoveVA = 0.0f;
@@ -74,6 +75,7 @@ CCamera::CCamera()
 	m_pFollow = nullptr;
 	memset(&m_aPlane[0], 0, sizeof m_aPlane);
 	m_bShake = false;
+	m_bAnimFinish = false;
 }
 
 //=============================================================================
@@ -105,6 +107,7 @@ HRESULT CCamera::Init(void)
 	m_fAngle = atan2f(dist.y, fDistXZ);
 	m_fAngleDest = atan2f(dist.y, fDistXZ);
 	m_fDistance = D3DXVec3Length(&dist);
+	m_fDistanceDest = D3DXVec3Length(&dist);
 	m_fRDistance = 0.0f;
 	m_fViewAngle = DEFAULT_VIEW_ANGLE;
 	m_fMoveVA = 0.0f;
@@ -112,6 +115,7 @@ HRESULT CCamera::Init(void)
 	m_pFollow = nullptr;
 	memset(&m_aPlane[0], 0, sizeof m_aPlane);
 	m_bShake = false;
+	m_bAnimFinish = false;
 
 	m_viewport.X = 0;
 	m_viewport.Y = 0;
@@ -629,6 +633,7 @@ void CCamera::Update(void)
 			m_posVDest.z = m_posRDest.z + cosf(D3DX_PI + m_rot.y) * m_fDistance * sinf((D3DX_PI * 0.5f) - m_fAngle);
 		}
 
+#ifdef _DEBUG
 		// リセット
 		if (pInputKeyboard->GetPress(DIK_R) == true)
 		{
@@ -638,6 +643,7 @@ void CCamera::Update(void)
 			m_posRDest = DEFAULT_VECTOR3;
 			m_rot = DEFAULT_VECTOR3;
 		}
+#endif
 
 		// カメラ向きを調整
 		CorrectAngle(&m_rot.y, m_rot.y);
@@ -673,6 +679,49 @@ void CCamera::Update(void)
 
 		m_fViewAngle = DEFAULT_VIEW_ANGLE;
 		m_fMoveVA = DEFAULT_VIEW_ANGLE;
+
+		break;
+
+	case TYPE_ANIM:			// カメラアニメーション
+		// カメラのズーム
+		if (pInputMouse->GetWheel() != 0)
+		{// ホイールが回転したとき
+			m_fDistance += (float)(pInputMouse->GetWheel() / ONE_TICK) * MOVE_DIST;
+
+			if (m_fDistance <= MIN_DISTANCE)
+			{// 最低値
+				m_fDistance = MIN_DISTANCE;
+			}
+
+			// ホイールの値をリセット
+			pInputMouse->ResetWheel();
+
+			// 目的の視点を設定
+			m_posVDest.x = m_posRDest.x + sinf(D3DX_PI + m_rot.y) * m_fDistance * sinf((D3DX_PI * 0.5f) - m_fAngle);
+			m_posVDest.y = m_posRDest.y + cosf((D3DX_PI * 0.5f) - m_fAngle) * m_fDistance;
+			m_posVDest.z = m_posRDest.z + cosf(D3DX_PI + m_rot.y) * m_fDistance * sinf((D3DX_PI * 0.5f) - m_fAngle);
+		}
+
+		// カメラ向きを調整
+		CorrectAngle(&m_rot.y, m_rot.y);
+
+		// 注視点の補正
+		m_posR += (m_posRDest - m_posR) * 0.05f;
+
+		// 視点の補正
+		m_posV += m_posVOff + (m_posVDest - m_posV) * 0.05f;
+
+		// 距離の補正
+		m_fDistance += (m_fDistanceDest - m_fDistance) * 0.05f;
+
+		D3DXVECTOR3 distV, distR;
+		distV = m_posV - m_posVDest;
+		distR = m_posR - m_posRDest;
+
+		if (D3DXVec3Length(&distV) < 0.05f && D3DXVec3Length(&distR) < 0.05f)
+		{// ほとんど目的についた
+			m_bAnimFinish = true;
+		}
 
 		break;
 	}
@@ -769,6 +818,19 @@ void CCamera::SetPosition(D3DXVECTOR3 posV, D3DXVECTOR3 posR, D3DXVECTOR3 rot, T
 }
 
 //=============================================================================
+// 目的の位置を設定
+//=============================================================================
+void CCamera::SetPosDest(D3DXVECTOR3 posV, D3DXVECTOR3 posR)
+{
+	// 代入
+	m_posVDest = posV;
+	m_posRDest = posR;
+
+	D3DXVECTOR3 dist = m_posVDest - m_posRDest;
+	m_fDistance = D3DXVec3Length(&dist);
+}
+
+//=============================================================================
 // 角度を設定
 //=============================================================================
 void CCamera::SetRotation(const D3DXVECTOR3 rot)
@@ -797,6 +859,14 @@ void CCamera::SetAngle(float fAngle)
 	{// 下の制限
 		m_fAngleDest = D3DX_PI * 0.15f;
 	}
+}
+
+//=============================================================================
+// 距離を設定
+//=============================================================================
+void CCamera::SetDistance(float fDistance)
+{
+	m_fDistanceDest = fDistance;
 }
 
 //=============================================================================

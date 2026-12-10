@@ -366,7 +366,7 @@ bool CWind::WindAffect(CBall* pBall, float* pSumAngle, float* pAddValueRot)
 	CDebugProc* pDebug = CManager::GetDebugProc();
 	D3DXVECTOR3 distVec = GetPosition() - pBall->GetPosition();
 	D3DXVECTOR3 ballRotDest = pBall->GetRotDest();
-	float fWindAngle = atan2f(-m_vec.x, -m_vec.z);
+	float fWindAngle = atan2f(m_vec.x, m_vec.z);
 	float fDistAngle = atan2f(distVec.x, distVec.z);
 	*pAddValueRot = 0.0f;
 
