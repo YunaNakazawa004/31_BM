@@ -299,12 +299,6 @@ void CWind::Update(void)
 			nor.y = 0.5f;
 			nor.z = cosf(rot.y);
 			D3DXVec3Normalize(&nor, &nor);
-
-			// パーティクル
-			//CParticleX::Create("data\\MODEL\\leaf000.x", GetPosition(), 1, 3, nor, D3DXVECTOR3(FULL_PI * 0.2f, FULL_PI * 0.1f, FULL_PI * 0.2f),
-			//	D3DXVECTOR3(1.0f, 1.0f, 1.0f), 0.97f, CParticleX::TYPE_NORMAL, -0.03f, 100, 7.0f, true, 80.0f);
-			//CParticleX::Create("data\\MODEL\\leaf001.x", GetPosition(), 1, 2, nor, D3DXVECTOR3(FULL_PI * 0.2f, FULL_PI * 0.1f, FULL_PI * 0.2f),
-			//	D3DXVECTOR3(0.5f, 0.5f, 0.5f), 0.97f, CParticleX::TYPE_NORMAL, -0.01f, 100, 5.0f, true, 100.0f);
 		}
 	}
 

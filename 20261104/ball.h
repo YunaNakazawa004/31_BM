@@ -64,7 +64,7 @@ public:
 	void SetValueRot(const float fValueRot) { m_fValueRot = fValueRot; }
 	void AddValueRot(const float fValueRot) { m_fValueRot += fValueRot; }
 	float GetValueRot(void) { return m_fValueRot; }
-	void SetRotDest(const D3DXVECTOR3 rotDest) { m_rotDest = rotDest; }
+	void SetRotDest(const D3DXVECTOR3 rotDest);
 	D3DXVECTOR3 GetRotDest(void) { return m_rotDest; }
 	void SetState(const STATE state);
 	STATE GetState(void) { return m_state; }

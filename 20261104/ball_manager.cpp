@@ -131,16 +131,6 @@ void CBallManager::Uninit(void)
 //========================================================================
 void CBallManager::Update(void)
 {
-	if (CManager::GetInputKeyboard()->GetTrigger(DIK_C))
-	{
-		D3DXVECTOR3 posS;
-		posS.x = 400.0f + (float)(rand() % 30 - 15);
-		posS.y = 0.0f;
-		posS.z = 9000.0f + (float)(rand() % 30 - 15);
-
-		CShadow::Create(posS, (float)(rand() % (int)(m_fRadius / 2.0f)) + (m_fRadius * 0.5f), 5.0f);
-	}
-
 	if (m_pWindLeft != nullptr && m_pWindRight != nullptr)
 	{// NULLチェック
 		CCamera* pCamera = CManager::GetCamera();
@@ -226,11 +216,6 @@ void CBallManager::Update(void)
 				}
 			}
 
-			if (m_vpBall.at(nCntBall)->GetState() == CBall::STATE_REFLECT)
-			{// 反射状態ならスキップ
-				continue;
-			}
-
 			// 風の影響用の変数
 			D3DXVECTOR3 rotDestL, rotDestR;
 			float fAddValueRotL, fAddValueRotR;
@@ -238,6 +223,8 @@ void CBallManager::Update(void)
 			// 左右の風の影響
 			m_pWindLeft->WindAffect(m_vpBall.at(nCntBall), &rotDestL, &fAddValueRotL);
 			m_pWindRight->WindAffect(m_vpBall.at(nCntBall), &rotDestR, &fAddValueRotR);
+
+			CorrectAngle(&rotDestL.y, rotDestL.y - rotDestR.y);
 
 			// 球に設定
 			m_vpBall.at(nCntBall)->SetRotDest((rotDestL + rotDestR) * 0.5f);
@@ -276,7 +263,7 @@ void CBallManager::Update(void)
 				}
 			}
 
-			if (CManager::GetMapObject()->Collision(&pos, &posOld, &move, &rotDest, &vecAxis, &fValueRot, m_fRadius) == true)
+			if (CManager::GetMapObject()->Collision(&pos, &posOld, &move, &rotDest, &vecAxis, &fValueRot, m_vpBall.at(nCntBall)->GetRadius()) == true)
 			{// 配置オブジェクトとの当たり判定
 				// 値を設定
 				m_vpBall.at(nCntBall)->SetPosition(pos);
@@ -402,7 +389,7 @@ CBall* CBallManager::Collision(const D3DXVECTOR3 pos, const float fRadius, const
 		// 距離を計算
 		dist = pos - posBall;
 
-		if ((D3DXVec3Length(&dist) < m_fRadius + fRadius))
+		if ((D3DXVec3Length(&dist) < m_vpBall.at(nCntBall)->GetRadius() + fRadius))
 		{// 球と重なった
 			return m_vpBall.at(nCntBall);
 		}
@@ -438,10 +425,10 @@ bool CBallManager::ResolveBallCollision(CBall* pColl, CBall* pHit, const int nCn
 		D3DXVECTOR2 sep = (fDist > 0.0f) ? (dist / fDist) : D3DXVECTOR2(1.0f, 0.0f);
 
 		// 位置の分離
-		posColl.x += sep.x * (fOverlap * 0.1f) * 0.5f;
-		posColl.z += sep.y * (fOverlap * 0.1f) * 0.5f;
-		posHit.x -= sep.x * (fOverlap * 0.1f) * 0.5f;
-		posHit.z -= sep.y * (fOverlap * 0.1f) * 0.5f;
+		posColl.x += sep.x * (fOverlap + 0.1f) * 0.5f;
+		posColl.z += sep.y * (fOverlap + 0.1f) * 0.5f;
+		posHit.x -= sep.x * (fOverlap + 0.1f) * 0.5f;
+		posHit.z -= sep.y * (fOverlap + 0.1f) * 0.5f;
 
 		if (nCntSep == 0)
 		{// 一度だけ
@@ -457,29 +444,58 @@ bool CBallManager::ResolveBallCollision(CBall* pColl, CBall* pHit, const int nCn
 				moveColl.z += sep.y * fImpulse;
 				moveHit.x -= sep.x * fImpulse;
 				moveHit.z -= sep.y * fImpulse;
+
+				// 反射状態にする
+				pColl->SetState(CBall::STATE_REFLECT);
+				pHit->SetState(CBall::STATE_REFLECT);
 			}
 
 			// 更新された向き
-			D3DXVECTOR3 rotColl = D3DXVECTOR3(0.0f, atan2f(moveColl.x, moveColl.z), 0.0f);
-			D3DXVECTOR3 rotHit = D3DXVECTOR3(0.0f, atan2f(moveHit.x, moveHit.z), 0.0f);
+			D3DXVECTOR3 rotColl = D3DXVECTOR3(0.0f, atan2f(moveColl.x, moveColl.z) + D3DX_PI, 0.0f);
+			D3DXVECTOR3 rotHit = D3DXVECTOR3(0.0f, atan2f(moveHit.x, moveHit.z) + D3DX_PI, 0.0f);
 
 			// 向きを設定
-			pColl->SetRotation(rotColl);
-			pColl->SetRotDest(rotColl);
-			pHit->SetRotation(rotHit);
-			pHit->SetRotDest(rotHit);
+			if (moveColl.x > 0.0f || moveColl.z > 0.0f)
+			{// 移動量があるとき
+				pColl->SetRotation(rotColl);
+				pColl->SetRotDest(rotColl);
+			}
+
+			if (moveHit.x > 0.0f || moveHit.z > 0.0f)
+			{// 移動量があるとき
+				pHit->SetRotation(rotHit);
+				pHit->SetRotDest(rotHit);
+			}
 
 			// 移動量を設定
 			pColl->SetMove(moveColl);
 			pHit->SetMove(moveHit);
+
+			// 回転量を計算
+			float fSpeedColl = sqrtf(moveColl.x * moveColl.x + moveColl.z * moveColl.z);
+			float fSpeedHit = sqrtf(moveHit.x * moveHit.x + moveHit.z * moveHit.z);
+			float fValueRotColl = fSpeedColl / fRadiusColl;
+			float fValueRotHit = fSpeedHit / fRadiusHit;
+
+			// 上限
+			if (fValueRotColl > 1.0f)
+			{// クランプ
+				fValueRotColl = 1.0f;
+			}
+
+			if (fValueRotHit > 1.0f)
+			{// クランプ
+				fValueRotHit = 1.0f;
+			}
+
+			// 回転量を設定
+			pColl->SetValueRot(fValueRotColl);	
+			pHit->SetValueRot(fValueRotHit);
 		}
 
 		// 位置を設定
 		pColl->SetPosition(posColl);
 		pHit->SetPosition(posHit);
-
-		pColl->SetState(CBall::STATE_REFLECT);
-		pHit->SetState(CBall::STATE_REFLECT);
 
 		bOverlap = true;
 	}

@@ -217,7 +217,8 @@ void CGoal::Update(void)
 
 	if (m_fNutrition >= 500.0f)
 	{// \•ª‚È‰h—{‚ğ“¾‚½
-		m_bGoal = true;
+		// ƒS[ƒ‹‚ğİ’è
+		SetGoal();
 	}
 
 	CDebugProc* pDebug = CManager::GetDebugProc();

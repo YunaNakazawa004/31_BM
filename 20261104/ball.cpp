@@ -53,7 +53,7 @@
 #define DEFAULT_SIZE			(10.0f)									// 規定のモデルサイズ
 #define MAX_SIZE				(50.0f)									// 最大サイズ
 #define MIN_SIZE				(5.0f)									// 最小サイズ
-#define REFLECT_INTERVAL		(30)									// 反射後の移動インターバル
+#define REFLECT_INTERVAL		(10)									// 反射後の移動インターバル
 
 #define INFORMATIONENABLE		// 球の情報をコメント化
 #undef INFORMATIONENABLE
@@ -558,6 +558,29 @@ void CBall::SetRadius(const float fRadius)
 	scale.y = m_fRadius / DEFAULT_SIZE;
 	scale.z = m_fRadius / DEFAULT_SIZE;
 	SetScale(scale);
+}
+
+//========================================================================
+// 角度を設定
+//========================================================================
+void CBall::SetRotDest(const D3DXVECTOR3 rotDest)
+{
+	m_rotDest = rotDest;
+
+	// 向きを修正
+	CorrectAngle(&m_rotDest.x, m_rotDest.x);
+	CorrectAngle(&m_rotDest.y, m_rotDest.y);
+	CorrectAngle(&m_rotDest.z, m_rotDest.z);
+
+	float frotDiff = m_rotDest.y - m_rotOld.y;
+	CorrectAngle(&frotDiff, frotDiff);
+
+	// 回転量制御
+	if (frotDiff > D3DX_PI * 0.9f || frotDiff < -D3DX_PI * 0.9f)
+	{// 反対向きに移動した
+		m_fValueRot *= -1.0f;
+		SetRotation(D3DXVECTOR3(GetRotation().x, m_rotDest.y, GetRotation().z));
+	}
 }
 
 //========================================================================
