@@ -238,26 +238,6 @@ void CBird::Uninit(void)
 //========================================================================
 void CBird::Update(void)
 {
-	CInputKeyboard* pInputKeyboard = CManager::GetInputKeyboard();		// キーボード入力の取得
-
-	if (pInputKeyboard->GetPress(DIK_W))
-	{
-		m_pos.z += 5.0f;
-	}
-	else if (pInputKeyboard->GetPress(DIK_S))
-	{
-		m_pos.z += -5.0f;
-	}
-
-	if (pInputKeyboard->GetPress(DIK_A))
-	{
-		m_pos.x += -5.0f;
-	}
-	else if (pInputKeyboard->GetPress(DIK_D))
-	{
-		m_pos.x += 5.0f;
-	}
-
 	// モーションの更新処理
 	m_pMotion->Update();
 

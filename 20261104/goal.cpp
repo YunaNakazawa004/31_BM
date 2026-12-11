@@ -123,6 +123,7 @@ CGoal::CGoal(const int nPriority) :CObjectX(nPriority)
 	m_pLeaf = nullptr;
 	m_firstCol = COLOR_WHITE;
 	m_bGoal = false;
+	m_bGoalAnim = false;
 	m_nGrow = 0;
 	m_fNutrition = 0.0f;
 	m_fWater = 0.0f;
@@ -148,6 +149,7 @@ HRESULT CGoal::Init(const D3DXVECTOR3 pos)
 	m_fRadius = RADIUS;
 	m_nCounter = 0;
 	m_bGoal = false;
+	m_bGoalAnim = false;
 	m_nGrow = 0;
 	m_firstCol = GetColor();
 	m_fNutrition = 0;
@@ -185,7 +187,8 @@ void CGoal::Uninit(void)
 //========================================================================
 void CGoal::Update(void)
 {
-	if (CManager::GetStageManager()->GetStage() != CStageManager::STAGE_GOAL)
+	if (CManager::GetStageManager()->GetStage() != CStageManager::STAGE_GOAL && 
+		CManager::GetCamera()->IsInside(GetPosition(), m_fRadius) == false)
 	{// 更新の可否
 		SetUpdate(false);
 
@@ -195,7 +198,7 @@ void CGoal::Update(void)
 	// 更新する
 	SetUpdate(true);
 
-	if (CManager::GetCamera()->GetAnimFinish() == true)
+	if (CManager::GetCamera()->GetAnimFinish() == true && m_bGoalAnim == true)
 	{// カメラアニメーションが終わった
 		m_bGoal = true;
 	}
@@ -287,8 +290,10 @@ void CGoal::SetGoal(void)
 	posVDest.y -= 200.0f;
 	posRDest.y += 300.0f;
 
-	pCamera->SetPosDest(posVDest, posRDest);
+	pCamera->SetPosDest(posVDest, posRDest, 0.05f);
 	pCamera->SetDistance(400.0f);
+
+	m_bGoalAnim = true;
 }
 
 //========================================================================

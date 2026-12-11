@@ -10,6 +10,11 @@
 #include "main.h"
 
 //************************************************************************
+// マクロ定義
+//************************************************************************
+#define DEFAULT_OVERSIZE		(10.0f)			// 大きくする既定のサイズ
+
+//************************************************************************
 // マルチターゲットレンダラークラス
 //************************************************************************
 class CMTRenderer
@@ -26,7 +31,7 @@ public:
 	void ChangeTarget(D3DXVECTOR3 posV, D3DXVECTOR3 posR, D3DXVECTOR3 vecU);
 	LPDIRECT3DTEXTURE9 GetTextureMT(void) { return m_apTextureMT[0]; }
 
-	void SetMultiRendering(const bool bMultiRendering);
+	void SetMultiRendering(const bool bMultiRendering, const float fOverSize = DEFAULT_OVERSIZE);
 	void FirstMTRendering(void);
 	void BackMTRendering(void);
 	void ResetMTRendering(void);

@@ -50,6 +50,7 @@ private:
 	CObjectX* m_pLeaf;			// 葉部分
 	D3DXCOLOR m_firstCol;		// 最初の色
 	bool m_bGoal;				// ゴール
+	bool m_bGoalAnim;			// ゴールのアニメーションを始めた
 	int m_nGrow;				// 成長度
 	float m_fNutrition;			// 栄養分
 	float m_fWater;				// 水分

@@ -71,6 +71,7 @@ CCamera::CCamera()
 	m_fRDistance = 0.0f;
 	m_fViewAngle = 0.0f;
 	m_fMoveVA = 0.0f;
+	m_fAnimInertia = 0.0f;
 	m_type = TYPE_STOP;
 	m_pFollow = nullptr;
 	memset(&m_aPlane[0], 0, sizeof m_aPlane);
@@ -111,6 +112,7 @@ HRESULT CCamera::Init(void)
 	m_fRDistance = 0.0f;
 	m_fViewAngle = DEFAULT_VIEW_ANGLE;
 	m_fMoveVA = 0.0f;
+	m_fAnimInertia = 0.0f;
 	m_type = TYPE_SOLO;
 	m_pFollow = nullptr;
 	memset(&m_aPlane[0], 0, sizeof m_aPlane);
@@ -151,6 +153,7 @@ void CCamera::Update(void)
 	static int nAutoCameraCounter = 0;			// カメラの回り込みまでのカウンター
 	D3DXVECTOR3 pos, pos1, pos2;
 	D3DXVECTOR3 rot;
+	D3DXVECTOR3 distV, distR;
 
 	// マウス移動用
 	MousePos.x = (float)pInputMouse->GetPosition().x;
@@ -706,22 +709,25 @@ void CCamera::Update(void)
 		CorrectAngle(&m_rot.y, m_rot.y);
 
 		// 注視点の補正
-		m_posR += (m_posRDest - m_posR) * 0.05f;
+		m_posR += (m_posRDest - m_posR) * m_fAnimInertia;
 
 		// 視点の補正
-		m_posV += m_posVOff + (m_posVDest - m_posV) * 0.05f;
+		m_posV += m_posVOff + (m_posVDest - m_posV) * m_fAnimInertia;
 
 		// 距離の補正
-		m_fDistance += (m_fDistanceDest - m_fDistance) * 0.05f;
+		m_fDistance += (m_fDistanceDest - m_fDistance) * m_fAnimInertia;
 
-		D3DXVECTOR3 distV, distR;
 		distV = m_posV - m_posVDest;
 		distR = m_posR - m_posRDest;
 
-		if (D3DXVec3Length(&distV) < 0.05f && D3DXVec3Length(&distR) < 0.05f)
+		if (D3DXVec3Length(&distV) < 10.0f && D3DXVec3Length(&distR) < 10.0f)
 		{// ほとんど目的についた
 			m_bAnimFinish = true;
 		}
+
+		break;
+
+	case TYPE_SPLINE:
 
 		break;
 	}
@@ -746,7 +752,8 @@ void CCamera::Update(void)
 
 	pDebugProc->Print("\n< CAMERA >\n");
 	pDebugProc->Print("プレイヤー追従 [ F5 / 左スティック押し込み ] : ( %s )\n", (m_type == TYPE_PLAYER) ? "ON" : "OFF");
-	pDebugProc->Print("位置 : ( %f %f %f )\n", m_posR.x, m_posR.y, m_posR.z);
+	pDebugProc->Print("位置V : ( %f %f %f )\n", m_posV.x, m_posV.y, m_posV.z);
+	pDebugProc->Print("位置R : ( %f %f %f )\n", m_posR.x, m_posR.y, m_posR.z);
 }
 
 //=============================================================================
@@ -820,11 +827,12 @@ void CCamera::SetPosition(D3DXVECTOR3 posV, D3DXVECTOR3 posR, D3DXVECTOR3 rot, T
 //=============================================================================
 // 目的の位置を設定
 //=============================================================================
-void CCamera::SetPosDest(D3DXVECTOR3 posV, D3DXVECTOR3 posR)
+void CCamera::SetPosDest(D3DXVECTOR3 posV, D3DXVECTOR3 posR, const float fAnimInertia)
 {
 	// 代入
 	m_posVDest = posV;
 	m_posRDest = posR;
+	m_fAnimInertia = fAnimInertia;
 
 	D3DXVECTOR3 dist = m_posVDest - m_posRDest;
 	m_fDistance = D3DXVec3Length(&dist);

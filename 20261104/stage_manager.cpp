@@ -7,6 +7,7 @@
 #include "stage_manager.h"
 
 #include "renderer.h"
+#include "MTrenderer.h"
 #include "manager.h"
 #include "input.h"
 #include "debugproc.h"
@@ -15,6 +16,9 @@
 
 #include "ball_manager.h"
 #include "grass_manager.h"
+#include "stagemodel.h"
+#include "camera.h"
+#include "goal.h"
 #include "map.h"
 #include "fog.h"
 
@@ -76,7 +80,11 @@ CStageManager::CStageManager()
 {
 	// 値のクリア
 	m_stage = 0;
+	m_stageCam = 0;
 	m_nTransCounter = 0;
+	m_nCounter = 0;
+	m_bModel = true;
+	m_bGoalCam = false;
 }
 
 //========================================================================
@@ -93,10 +101,11 @@ HRESULT CStageManager::Init(void)
 {
 	// 初期化
 	m_stage = 0;
+	m_stageCam = 0;
 	m_nTransCounter = 0;
-
-	// ステージを設定
-	Set(m_stage);
+	m_nCounter = 0;
+	m_bModel = true;
+	m_bGoalCam = false;
 
 	return S_OK;
 }
@@ -115,14 +124,101 @@ void CStageManager::Update(void)
 {
 	// ローカル変数
 	CInputKeyboard* pInputKeyboard = CManager::GetInputKeyboard();		// キーボード入力の取得
+	CInputJoypad* pInputJoypad = CManager::GetInputJoypad();			// ジョイパッド入力の取得
 	CDebugProc* pDebug = CManager::GetDebugProc();
 	CBallManager* pBallManager = CManager::GetBallManager();
+	CCamera* pCamera = CManager::GetCamera();
+
+	if (m_bModel == true)
+	{// 模型が注視されている
+		if (pInputKeyboard->GetAnyTrigger() == true ||
+			pInputJoypad->GetAnyTrigger(0) == true)
+		{// いずれかのキーが押された
+			D3DXVECTOR3 posDest = pBallManager->GetPosition();
+
+			// カメラアニメーション設定
+			pCamera->ResetAnimFinish();
+			pCamera->SetType(CCamera::TYPE_ANIM);
+			pCamera->SetPosDest(D3DXVECTOR3(posDest.x, posDest.y + 300.0f, posDest.x - 300.0f), posDest, 0.05f);
+
+			// フォグを遷移
+			Transition(10.0f);
+		}
+
+		if (pCamera->GetAnimFinish() == true)
+		{// カメラアニメーションが終わった
+			// カメラを追従に設定
+			pCamera->SetType(CCamera::TYPE_FOLLOW);
+
+			// ステージを設定
+			Set(m_stage);
+
+			m_bModel = false;
+
+			// モーションブラー
+			CManager::GetMTRenderer()->SetMultiRendering(false);
+
+			// 動かし始める
+			CManager::GetBallManager()->SetMoveEnable(true);
+		}
+	}
+
+	if (m_bGoalCam == true)
+	{// ゴールの場所を示す
+		m_nCounter--;
+
+		if (m_nCounter < 0)
+		{// 一定時間経過
+			m_nCounter = 0;
+
+			if (m_stageCam == STAGE_GOAL)
+			{// 最初だけ
+				// フラグリセット
+				pCamera->ResetAnimFinish();
+
+				D3DXVECTOR3 posBall = pBallManager->GetPosition();
+				pCamera->SetPosDest(D3DXVECTOR3(posBall.x, posBall.y + 300.0f, posBall.z - 300.0f), D3DXVECTOR3(posBall.x, posBall.y, posBall.z + 200.0f), 0.005f);
+			}
+		}
+
+		if (m_nCounter == 0 && pCamera->GetAnimFinish() == false)
+		{// 遷移
+			if (pCamera->GetPositionV().z - 300.0f < ((CManager::GetCenter().z + CManager::GetLimit().y) / (float)STAGE_MAX) * (m_stageCam) &&
+				m_stageCam != 1)
+			{// ステージの境目に到着しそう/ゴールにつくまで/ムービー中じゃないとき
+				// フォグを遷移
+				Transition(500.0f);
+
+				if (pCamera->GetPositionV().z < ((CManager::GetCenter().z + CManager::GetLimit().y) / (float)STAGE_MAX) * (m_stageCam))
+				{// ステージの境目に到着した
+					m_stageCam--;		// ステージを遡る
+
+					// ステージを設定
+					Set(m_stageCam);
+				}
+			}
+		}
+
+		if (pCamera->GetAnimFinish() == true && m_stageCam == 1)
+		{// アニメーションが終わった
+			// ステージを設定
+			Set(m_stage);
+
+			m_bGoalCam = false;
+
+			// カメラタイプ切り替え
+			pCamera->SetType(CCamera::TYPE_FOLLOW);
+
+			// 動けるようにする
+			pBallManager->SetMoveEnable(true);
+		}
+	}
 
 	if (pBallManager->GetPosition().z + 30.0f > ((CManager::GetCenter().z + CManager::GetLimit().y) / (float)STAGE_MAX) * (m_stage + 1) &&
-		m_stage != STAGE_GOAL)
-	{// ステージの境目に到着しそう/ゴールにつくまで
+		m_stage != STAGE_GOAL && m_bModel == false && m_bGoalCam == false)
+	{// ステージの境目に到着しそう/ゴールにつくまで/ムービー中じゃないとき
 		// フォグを遷移
-		Transition();
+		Transition(500.0f);
 
 		m_nTransCounter++;
 
@@ -143,12 +239,17 @@ void CStageManager::Update(void)
 		(m_stage == STAGE_SAND) ? "砂場" :
 		(m_stage == STAGE_ROCK) ? "岩場" :
 		(m_stage == STAGE_WATER) ? "水場" : "ゴール");
+	pDebug->Print("m_stageCam : %s\n", (m_stageCam == STAGE_TUTORIAL) ? "チュートリアル" :
+		(m_stageCam == STAGE_GRASS) ? "草原" :
+		(m_stageCam == STAGE_SAND) ? "砂場" :
+		(m_stageCam == STAGE_ROCK) ? "岩場" :
+		(m_stageCam == STAGE_WATER) ? "水場" : "ゴール");
 }
 
 //========================================================================
 // フォグでの遷移
 //========================================================================
-void CStageManager::Transition(void)
+void CStageManager::Transition(const float fEnd)
 {
 	// フォグを取得
 	CFog* pFog = CManager::GetFog();
@@ -159,7 +260,7 @@ void CStageManager::Transition(void)
 	}
 
 	pFog->SetColor(D3DXCOLOR(0.95f, 0.95f, 0.95f, 1.0f));
-	pFog->SetRadiusDest(0.0f, 500.0f);
+	pFog->SetRadiusDest(0.0f, fEnd);
 }
 
 //========================================================================
@@ -167,8 +268,16 @@ void CStageManager::Transition(void)
 //========================================================================
 void CStageManager::Set(const int stage)
 {
+	if (m_bGoalCam == false && stage == 1)
+	{// まだゴールの場所を示してない/ひとつ目のステージ
+		// ゴールの場所を示す
+		GoalCamera();
+
+		return;
+	}
+
 	// マップのテクスチャを更新
-	CManager::GetMap()->BindTexture(m_nMapTexIdx[m_stage]);
+	CManager::GetMap()->BindTexture(m_nMapTexIdx[stage]);
 
 	// マップの描画方法を設定
 	CManager::GetMap()->SetType(CMap::TYPE_NORMAL);
@@ -186,7 +295,7 @@ void CStageManager::Set(const int stage)
 	}
 
 	// フォグを設定
-	switch (m_stage)
+	switch (stage)
 	{
 	case STAGE_TUTORIAL:		// チュートリアル
 		pFog->SetColor(D3DXCOLOR(0.8737f, 0.8144f, 0.8956f, 1.0f));
@@ -234,13 +343,41 @@ void CStageManager::Set(const int stage)
 }
 
 //========================================================================
+// ゴールを示すカメラ挙動
+//========================================================================
+void CStageManager::GoalCamera(void)
+{
+	CCamera* pCamera = CManager::GetCamera();
+
+	// ゴールの場所
+	D3DXVECTOR3 posGoal = CManager::GetGoal()->GetPosition();
+	posGoal.y += 100.0f;
+
+	// カメラの場所をゴールへ
+	pCamera->SetPosition(D3DXVECTOR3(posGoal.x, posGoal.y + 300.0f, posGoal.z - 500.0f), posGoal, DEFAULT_VECTOR3, CCamera::TYPE_ANIM);
+	pCamera->SetPosDest(D3DXVECTOR3(posGoal.x, posGoal.y + 400.0f, posGoal.z - 700.0f), posGoal, 0.05f);
+
+	// ゴールを設定
+	Set(STAGE_GOAL);
+	m_stageCam = STAGE_GOAL;
+
+	// いったん止める
+	CManager::GetBallManager()->SetMoveEnable(false);
+
+	m_nCounter = 60;
+	m_bGoalCam = true;
+}
+
+//========================================================================
 // リセット
 //========================================================================
 void CStageManager::Reset(void)
 {
 	// リセット
 	m_stage = 0;
-
-	// ステージを設定
-	Set(m_stage);
+	m_stageCam = 0;
+	m_nTransCounter = 0;
+	m_nCounter = 0;
+	m_bModel = true;
+	m_bGoalCam = false;
 }

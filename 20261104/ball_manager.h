@@ -47,6 +47,9 @@ public:
 
 	int GetBallNum(void);
 
+	void SetMoveEnable(const bool bMove) { m_bMove = bMove; }
+	bool GetMoveEnable(void) { return m_bMove; }
+
 private:
 	std::vector<CBall*> m_vpBall;		// 球のインスタンス
 	int m_nNumBall;			// 球の数
@@ -54,6 +57,7 @@ private:
 	float m_fSpeed;			// 規定の回転速度
 	float m_fSpeedInertia;	// 規定の回転の慣性
 	int m_nCounter;			// 汎用カウンター
+	bool m_bMove;			// 動けるかどうか
 
 	D3DXVECTOR3 m_pos;			// マネージャーの位置（風の間）
 	CWind* m_pWindLeft;			// 左側の風

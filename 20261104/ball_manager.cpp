@@ -87,6 +87,7 @@ CBallManager::CBallManager(const int nPriority) :CObject(nPriority)
 	m_fRadius = 0.0f;
 	m_fSpeed = 0.0f;
 	m_fSpeedInertia = 0.0f;
+	m_bMove = false;
 	m_pos = DEFAULT_VECTOR3;
 	m_pWindLeft = nullptr;
 	m_pWindRight = nullptr;
@@ -111,6 +112,7 @@ HRESULT CBallManager::Init(const float fRadius, const float fSpeed, const float 
 	m_fRadius = fRadius;
 	m_fSpeed = fSpeed;
 	m_fSpeedInertia = fSpeedInertia;
+	m_bMove = false;
 
 	CManager::GetCamera()->SetFollow(this);
 
@@ -145,10 +147,13 @@ void CBallManager::Update(void)
 			m_pWindRight->SetStrength(4.5f);
 			m_pWindRight->SetSpeed(0.5f);
 		}
-
-		// 風の移動
-		m_pWindLeft->StickControll(CInputJoypad::JOYKEY_LEFTSTICK);
-		m_pWindRight->StickControll(CInputJoypad::JOYKEY_RIGHTSTICK);
+		
+		if (m_bMove == true)
+		{// 動けるとき
+			// 風の移動
+			m_pWindLeft->StickControll(CInputJoypad::JOYKEY_LEFTSTICK);
+			m_pWindRight->StickControll(CInputJoypad::JOYKEY_RIGHTSTICK);
+		}
 
 		// 距離/向きの計算
 		D3DXVECTOR3 dist = m_pWindLeft->GetPosition() - m_pWindRight->GetPosition();
@@ -393,13 +398,21 @@ void CBallManager::Random(const int nValue, const D3DXVECTOR3 center, const floa
 	// 風の生成
 	if (m_pWindLeft == nullptr)
 	{// NULLチェック
-		m_pWindLeft = CWind::Create(D3DXVECTOR3(center.x - 200.0f, center.y, center.z - 200.0f), D3DXVECTOR3(0.0f, 0.0f, -1.0f), 3.0f, 0.5f, true);
+		m_pWindLeft = CWind::Create(D3DXVECTOR3(center.x - 400.0f, center.y, center.z), D3DXVECTOR3(0.0f, D3DX_PI * 0.5f, 0.0f), 
+			D3DXVECTOR3(0.0f, 0.0f, -1.0f), 3.0f, 0.5f, true);
 	}
 
 	if (m_pWindRight == nullptr)
 	{// NULLチェック
-		m_pWindRight = CWind::Create(D3DXVECTOR3(center.x + 200.0f, center.y, center.z - 200.0f), D3DXVECTOR3(0.0f, 0.0f, -1.0f), 3.0f, 0.5f, true);
+		m_pWindRight = CWind::Create(D3DXVECTOR3(center.x + 400.0f, center.y, center.z), D3DXVECTOR3(0.0f, -D3DX_PI * 0.5f, 0.0f),
+			D3DXVECTOR3(0.0f, 0.0f, -1.0f), 3.0f, 0.5f, true);
 	}
+
+	// 2つの風の中心座標
+	m_pos = (m_pWindLeft->GetPosition() + m_pWindRight->GetPosition()) * 0.5f;
+
+	// カメラ設定
+	CManager::GetCamera()->SetPosition(D3DXVECTOR3(m_pos.x, m_pos.y + 600.0f, m_pos.z - 100.0f), m_pos, DEFAULT_VECTOR3, CCamera::TYPE_STOP);
 }
 
 //========================================================================

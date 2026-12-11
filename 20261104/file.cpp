@@ -11,7 +11,7 @@
 #include "ball_manager.h"
 #include "wind.h"
 #include "field.h"
-#include "wallMM.h"
+#include "wallM.h"
 #include "map_object.h"
 #include "map.h"
 
@@ -59,6 +59,7 @@ CObject* CFile::SetObject(const char* pFilename, const CObject::TYPE type)
 			if (line.find("FIELDSET") != std::string::npos && (type == CObject::TYPE_FIELD || type == CObject::TYPE_WALL))
 			{// フィールドを設定
 				std::string pFieldTexture = "";			// 地面のテクスチャ
+				std::string pWallTexture = "";			// 壁のテクスチャ
 				D3DXVECTOR3 pos = DEFAULT_VECTOR3;		// 初期位置
 				D3DXVECTOR3 size = DEFAULT_VECTOR3;		// サイズ
 				D3DXVECTOR2 block = DEFAULT_VECTOR2;	// 分割数
@@ -69,6 +70,14 @@ CObject* CFile::SetObject(const char* pFilename, const CObject::TYPE type)
 				{// 地面のテクスチャ
 					file >> line;				// =
 					file >> pFieldTexture;		// 地面のテクスチャ
+
+					file >> line;				// 次の文字
+				}
+				
+				if (line.find("WALLTEXTURE") != std::string::npos)
+				{// 壁のテクスチャ
+					file >> line;				// =
+					file >> pWallTexture;		// 壁のテクスチャ
 
 					file >> line;				// 次の文字
 				}
@@ -105,6 +114,7 @@ CObject* CFile::SetObject(const char* pFilename, const CObject::TYPE type)
 				if (line.find("END_FIELDSET") != std::string::npos)
 				{// フィールド設定を終わる
 					CField::Load(pFieldTexture.c_str());
+					CWallM::Load(pWallTexture.c_str());
 
 					// マップを生成
 					pObject = CMap::Create(D3DXVECTOR3(pos.x, pos.y, pos.z), DEFAULT_VECTOR3, block, D3DXVECTOR2(size.x, size.z));
@@ -114,6 +124,16 @@ CObject* CFile::SetObject(const char* pFilename, const CObject::TYPE type)
 
 					// 移動限界を設定
 					CManager::SetLimit(D3DXVECTOR2((block.x * size.x), (block.y * size.z)));
+
+					// 壁を生成
+					CWallM::Create(D3DXVECTOR3(pos.x, pos.y - (block.x * size.x * 2.0f) / 40.0f, (block.y * size.z) - pos.z), DEFAULT_VECTOR3,
+						D3DXVECTOR2(40.0f, 1.0f), D3DXVECTOR2((block.x * size.x) / 40.0f, (block.x * size.x) / 40.0f));
+					CWallM::Create(D3DXVECTOR3(pos.x, pos.y - (block.x * size.x * 2.0f) / 40.0f, (block.y * size.z) + pos.z), D3DXVECTOR3(0.0f, D3DX_PI, 0.0f),
+						D3DXVECTOR2(40.0f, 1.0f), D3DXVECTOR2((block.x * size.x) / 40.0f, (block.x * size.x) / 40.0f));
+					CWallM::Create(D3DXVECTOR3(-(block.x * size.x) - pos.x, pos.y - (block.y * size.z * 2.0f) / 80.0f, pos.z), D3DXVECTOR3(0.0f, D3DX_PI * 0.5f, 0.0f),
+						D3DXVECTOR2(80.0f, 1.0f), D3DXVECTOR2((block.y * size.z) / 80.0f, (block.y * size.z) / 80.0f));
+					CWallM::Create(D3DXVECTOR3((block.x * size.x) + pos.x, pos.y - (block.y * size.z * 2.0f) / 80.0f, pos.z), D3DXVECTOR3(0.0f, D3DX_PI * -0.5f, 0.0f),
+						D3DXVECTOR2(80.0f, 1.0f), D3DXVECTOR2((block.y * size.z) / 80.0f, (block.y * size.z) / 80.0f));
 
 					continue;
 				}
@@ -264,7 +284,7 @@ CObject* CFile::SetObject(const char* pFilename, const CObject::TYPE type)
 				if (line.find("END_WINDSET") != std::string::npos)
 				{// 風設定を終わる
 					CWind::Load(pModelFile.c_str());
-					pObject = CWind::Create(pos, vec, fStrength, fAffect, nBird);
+					pObject = CWind::Create(pos, DEFAULT_VECTOR3, vec, fStrength, fAffect, nBird);
 
 					continue;
 				}

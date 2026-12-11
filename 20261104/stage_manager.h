@@ -36,9 +36,10 @@ public:
 	void Uninit(void);
 	void Update(void);
 
-	void Transition(void);
+	void Transition(const float fEnd);
 	void Set(const int stage);
 
+	void GoalCamera(void);
 	int GetStage(void) { return m_stage; }
 
 	void Reset(void);
@@ -46,7 +47,11 @@ public:
 private:
 	static int m_nMapTexIdx[STAGE_MAX][2];		// マップのテクスチャ
 	int m_stage;				// 現在のステージ
+	int m_stageCam;				// カメラだけで移動するステージ
 	int m_nTransCounter;		// 遷移カウンター
+	int m_nCounter;				// 汎用カウンター
+	bool m_bModel;				// 模型を出しているかどうか
+	bool m_bGoalCam;			// ゴールを示したかどうか
 };
 
 #endif

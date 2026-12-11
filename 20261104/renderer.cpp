@@ -195,9 +195,6 @@ void CRenderer::Draw(void)
 			pEffectBatching->Draw();
 		}
 
-		// フォグを有効にする
-		m_pD3DDevice->SetRenderState(D3DRS_FOGENABLE, CManager::GetFog()->GetEnable());
-
 		// マルチターゲットレンダリング
 		CMTRenderer* pMTRenderer = CManager::GetMTRenderer();
 
@@ -205,6 +202,9 @@ void CRenderer::Draw(void)
 		{// NULLチェック
 			pMTRenderer->Draw();
 		}
+
+		// フォグを有効にする
+		m_pD3DDevice->SetRenderState(D3DRS_FOGENABLE, CManager::GetFog()->GetEnable());
 
 		// UIの描画
 		CObject::DrawUI();

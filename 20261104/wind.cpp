@@ -71,7 +71,7 @@ void CWind::Unload(void)
 //========================================================================
 // 風クラスの生成処理
 //========================================================================
-CWind* CWind::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 vec, const float fStrength, const float fAffect, const bool bBird)
+CWind* CWind::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const D3DXVECTOR3 vec, const float fStrength, const float fAffect, const bool bBird)
 {
 #ifndef LIST
 	if (CObject::GetNumAll() >= MAX_OBJECT)
@@ -96,7 +96,7 @@ CWind* CWind::Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 vec, const float f
 		pWind->BindModel(m_nIdxModel);
 
 		// 初期化処理
-		if (FAILED(pWind->Init(pos, vec, fStrength, fAffect, bBird)))
+		if (FAILED(pWind->Init(pos, rot, vec, fStrength, fAffect, bBird)))
 		{// もし失敗した場合
 			OutputDebugStringA("! ! ! 風の初期化に失敗しました ! ! !\n");
 
@@ -144,16 +144,16 @@ CWind::~CWind()
 //========================================================================
 // 風クラスの初期化処理
 //========================================================================
-HRESULT CWind::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 vec, const float fStrength, const float fAffect, const bool bBird)
+HRESULT CWind::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const D3DXVECTOR3 vec, const float fStrength, const float fAffect, const bool bBird)
 {
 	// 初期化処理
-	CObjectX::Init(pos, DEFAULT_VECTOR3);
+	CObjectX::Init(pos, rot);
 
 	// 風の初期化
 	m_posOld = pos;
 	m_move = DEFAULT_VECTOR3;
 	m_vec = vec;
-	m_rotDest = DEFAULT_VECTOR3;
+	m_rotDest = rot;
 	m_fStrength = fStrength;
 	m_fAngle = 0.0f;
 	m_fAffect = fAffect;
@@ -165,7 +165,7 @@ HRESULT CWind::Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 vec, const float fS
 	// 鳥の生成
 	if (bBird == true)
 	{// 生成する場合
-		m_pBird = CBird::Create(D3DXVECTOR3(pos.x, pos.y + 100.0f, pos.z), DEFAULT_VECTOR3);
+		m_pBird = CBird::Create(D3DXVECTOR3(pos.x, pos.y + 100.0f, pos.z), rot);
 	}
 
 	// サイズ
@@ -212,32 +212,6 @@ void CWind::Update(void)
 	m_move.x += (0.0f - m_move.x) * INERTIA;
 	m_move.z += (0.0f - m_move.z) * INERTIA;
 
-	// 風の強さ
-	if (pInputKeyboard->GetRepeat(DIK_UP) == true)
-	{// 左に移動
-		m_fStrength += 0.1f;
-	}
-	else if (pInputKeyboard->GetRepeat(DIK_DOWN) == true)
-	{// 右に移動
-		m_fStrength -= 0.1f;
-	}
-
-	// 風の向き変更
-	if (pInputKeyboard->GetPress(DIK_NUMPAD4) == true)
-	{// 右に旋回
-		m_rotDest.y += -0.035f;
-	}
-	else if (pInputKeyboard->GetPress(DIK_NUMPAD6) == true)
-	{// 左に旋回
-		m_rotDest.y += 0.035f;
-	}
-
-	// 表示切替
-	if (pInputKeyboard->GetTrigger(DIK_TAB) == true)
-	{// 表示切替
-		SwapDisp();
-	}
-
 	// 風の向きベクトルを計算
 	m_vec.x = sinf(D3DX_PI + rot.y) * sinf((D3DX_PI * 0.5f) - m_fAngle);
 	m_vec.y = cosf((D3DX_PI * 0.5f) - m_fAngle);
@@ -247,21 +221,21 @@ void CWind::Update(void)
 	D3DXVec3Normalize(&m_vec, &m_vec);
 
 	// 移動制限
-	if (pos.x > CManager::GetLimit().x + CManager::GetCenter().x)
+	if (pos.x > CManager::GetLimit().x + CManager::GetCenter().x + 50.0f)
 	{// X上限
-		pos.x = (CManager::GetLimit().x + CManager::GetCenter().x);
+		pos.x = (CManager::GetLimit().x + CManager::GetCenter().x) + 50.0f;
 	}
-	else if (pos.x < -CManager::GetLimit().x + CManager::GetCenter().x)
+	else if (pos.x < -CManager::GetLimit().x + CManager::GetCenter().x - 50.0f)
 	{// X下限
-		pos.x = (-CManager::GetLimit().x + CManager::GetCenter().x);
+		pos.x = (-CManager::GetLimit().x + CManager::GetCenter().x) - 50.0f;
 	}
-	if (pos.z > CManager::GetLimit().y + CManager::GetCenter().z)
+	if (pos.z > CManager::GetLimit().y + CManager::GetCenter().z + 50.0f)
 	{// Z上限
-		pos.z = (CManager::GetLimit().y + CManager::GetCenter().z);
+		pos.z = (CManager::GetLimit().y + CManager::GetCenter().z) + 50.0f;
 	}
-	else if (pos.z < -CManager::GetLimit().y + CManager::GetCenter().z)
+	else if (pos.z < -CManager::GetLimit().y + CManager::GetCenter().z - 50.0f)
 	{// Z下限
-		pos.z = (-CManager::GetLimit().y + CManager::GetCenter().z);
+		pos.z = (-CManager::GetLimit().y + CManager::GetCenter().z) - 50.0f;
 	}
 
 	// 目的の向きを修正

@@ -28,8 +28,8 @@ public:
 
 	static HRESULT Load(const char* pFilename);
 	static void Unload(void);
-	static CWind* Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 vec, const float fStrength, const float fAffect, const bool bBird);
-	HRESULT Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 vec, const float fStrength, const float fAffect, const bool bBird);
+	static CWind* Create(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const D3DXVECTOR3 vec, const float fStrength, const float fAffect, const bool bBird);
+	HRESULT Init(const D3DXVECTOR3 pos, const D3DXVECTOR3 rot, const D3DXVECTOR3 vec, const float fStrength, const float fAffect, const bool bBird);
 	void Uninit(void);
 	void Update(void);
 	void Draw(void);

@@ -40,6 +40,7 @@ class CGoal;
 class CLeaf;
 class CMap;
 class CWater;
+class CStageModel;
 class CMapObject;
 class CGrassManager;
 class CTimeManager;
@@ -79,6 +80,7 @@ public:
 	static CLeaf* GetLeaf(void) { return m_pLeaf; }
 	static CMap* GetMap(void) { return m_pMap; }
 	static CWater* GetWater(void) { return m_pWater; }
+	static CStageModel* GetStageModel(void) { return m_pStageModel; }
 	static CMapObject* GetMapObject(void) { return m_pMapObject; }
 	static CGrassManager* GetGrassManager(void) { return m_pGrassManager; }
 	static CTimeManager* GetTimeManager(void) { return m_pTimeManager; }
@@ -123,6 +125,7 @@ private:
 	static CMap* m_pMap;							// マップのインスタンス
 	static CWater* m_pWater;						// 水面のインスタンス
 	static CMapObject* m_pMapObject;				// 配置オブジェクトのインスタンス
+	static CStageModel* m_pStageModel;				// ステージ模型のインスタンス
 	static CGrassManager* m_pGrassManager;			// 草のインスタンス
 	static CTimeManager* m_pTimeManager;			// タイム管理のインスタンス
 	static CStageManager* m_pStageManager;			// ステージ管理のインスタンス

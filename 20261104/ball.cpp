@@ -18,7 +18,7 @@
 #include "camera.h"
 #include "wind.h"
 #include "line.h"
-#include "wallMM.h"
+#include "wallM.h"
 #include "meshwallM.h"
 #include "meshring.h"
 #include "meshorbit.h"

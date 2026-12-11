@@ -230,10 +230,11 @@ bool CInputKeyboard::GetTrigger(int nKey)
 //=============================================================================
 bool CInputKeyboard::GetAnyTrigger(void)
 {
-	for (int nCntKey = 0; nCntKey < NUM_KEY_MAX; nCntKey++)
+	for (int nCntKey = 0x10; nCntKey < 0x33; nCntKey++)
 	{
-		if (m_aKeyStateTrigger[nCntKey] & 0x80 && 
-			nCntKey != DIK_ESCAPE && nCntKey != DIK_BACKSPACE && nCntKey != DIK_F1 && nCntKey != DIK_F11)
+		if (m_aKeyStateTrigger[nCntKey] & 0x80 &&
+			nCntKey != DIK_LBRACKET && nCntKey != DIK_RBRACKET && nCntKey != DIK_LCONTROL && nCntKey != DIK_SEMICOLON &&
+			nCntKey != DIK_APOSTROPHE && nCntKey != DIK_GRAVE && nCntKey != DIK_LSHIFT && nCntKey != DIK_BACKSLASH)
 		{// いずれかのキーが押された(他機能キー以外)
 			return true;
 		}

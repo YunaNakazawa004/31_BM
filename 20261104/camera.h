@@ -34,6 +34,7 @@ public:
 		TYPE_ROTATION,			// 定点周回カメラ
 		TYPE_STOP,				// 定点カメラ
 		TYPE_ANIM,				// カメラアニメーション
+		TYPE_SPLINE,			// スプライン曲線
 		TYPE_MAX
 	}TYPE;
 
@@ -46,7 +47,7 @@ public:
 
 	void SetCamera(void);
 	void SetPosition(D3DXVECTOR3 posV, D3DXVECTOR3 posR, D3DXVECTOR3 rot, TYPE type);
-	void SetPosDest(D3DXVECTOR3 posV, D3DXVECTOR3 posR);
+	void SetPosDest(D3DXVECTOR3 posV, D3DXVECTOR3 posR, const float fAnimInertia);
 	void SetRotation(const D3DXVECTOR3 rot);
 	void SetAngle(float fAngle);
 	void SetDistance(float fDistance);
@@ -86,6 +87,7 @@ private:
 	float m_fRDistance;				// 注視点の差異
 	float m_fViewAngle;				// 視野角
 	float m_fMoveVA;				// 視野角の増加量
+	float m_fAnimInertia;			// アニメーションの慣性
 	D3DXMATRIX m_mtxProjection;		// プロジェクションマトリックス(モニターのサイズ)
 	D3DXMATRIX m_mtxView;			// ビューマトリックス(カメラの画面のサイズ)
 	D3DVIEWPORT9 m_viewport;		// ビューポート

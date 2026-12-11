@@ -32,10 +32,11 @@
 #include "goal.h"
 #include "bird.h"
 #include "meshwallM.h"
-#include "wallMM.h"
+#include "wallM.h"
 #include "tcp_client.h"
 #include "protocol_ranking.h"
 #include "shadowSt.h"
+#include "stagemodel.h"
 #include "map_object.h"
 #include "leaf.h"
 #include "map.h"
@@ -75,6 +76,7 @@ CLeaf* CManager::m_pLeaf = nullptr;						// 葉のインスタンス
 CMap* CManager::m_pMap = nullptr;						// マップのインスタンス
 CWater* CManager::m_pWater = nullptr;					// 水面のインスタンス
 CMapObject* CManager::m_pMapObject = nullptr;			// 配置オブジェクトのインスタンス
+CStageModel* CManager::m_pStageModel = nullptr;			// ステージ模型のインスタンス
 CGrassManager* CManager::m_pGrassManager = nullptr;		// 草のインスタンス
 CTimeManager* CManager::m_pTimeManager = nullptr;		// タイム管理のインスタンス
 CStageManager* CManager::m_pStageManager = nullptr;		// ステージ管理のインスタンス
@@ -112,6 +114,7 @@ CManager::CManager()
 	m_pMap = nullptr;
 	m_pWater = nullptr;
 	m_pMapObject = nullptr;
+	m_pStageModel = nullptr;
 	m_pGrassManager = nullptr;
 	m_pTimeManager = nullptr;
 	m_pStageManager = nullptr;
@@ -330,6 +333,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 	CStageManager::Load();
 	CShadow::Load();
 	CFlower::Load();
+	CStageModel::Load("data\\MODEL\\stagemodel.x");
 	CGoal::Load("data\\MODEL\\goaltree.x");
 	CMap::Load("data\\TEXTURE\\grass.jpg", "data\\TEXTURE\\sand.jpg");
 	CLeaf::ReadData("data\\grass.txt");
@@ -365,6 +369,19 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 		}
 	}
 
+	// ステージ模型の生成
+	if (m_pStageModel == nullptr)
+	{// NULLチェック
+		m_pStageModel = CStageModel::Create(D3DXVECTOR3(0.0f, 0.0f, -1000.0f));
+
+		if (m_pStageModel == nullptr)
+		{// NULLチェック
+			OutputDebugStringA("! ! ! ステージ模型の生成に失敗しました ! ! !\n");
+
+			return E_FAIL;
+		}
+	}
+
 	// ステージ管理の生成
 	if (SUCCEEDED(CreateInstance(&m_pStageManager)))
 	{// ステージ管理の生成に成功
@@ -389,7 +406,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 			return E_FAIL;
 		}
 	}
-
+	
 	// 配置オブジェクトの読み込み
 	//CFile::SetObject("data\\object.txt", CObject::TYPE_MAPOBJECT);
 
@@ -419,9 +436,7 @@ HRESULT CManager::Init(HINSTANCE hInstance, HWND hWnd, BOOL bWindow)
 		}
 	}
 
-	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 500.0f), DEFAULT_VECTOR3);
-	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 700.0f), DEFAULT_VECTOR3);
-	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 900.0f), DEFAULT_VECTOR3);
+	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 1000.0f), DEFAULT_VECTOR3);
 	CFlower::Create(D3DXVECTOR3(-300.0f, 0.0f, 9000.0f), DEFAULT_VECTOR3);
 
 	// FPSカウンタを初期化
@@ -450,9 +465,10 @@ void CManager::Uninit(void)
 	CBall::Unload();
 
 	// オブジェクトのテクスチャを破棄
+	CStageModel::Unload();
 	CShadow::Unload();
 	CStageManager::Unload();
-	CWallMM::Unload();
+	CWallM::Unload();
 	CNumber::Unload();
 	CEffectBatching::Unload();
 	CEffect3D::Unload();
@@ -462,6 +478,18 @@ void CManager::Uninit(void)
 	if (m_pGrassManager != nullptr)
 	{// NULLチェック
 		m_pGrassManager = nullptr;
+	}
+
+	// ゴールの破棄
+	if (m_pGoal != nullptr)
+	{// NULLチェック
+		m_pGoal = nullptr;
+	}
+
+	// ステージ模型の破棄
+	if (m_pStageModel != nullptr)
+	{// NULLチェック
+		m_pStageModel = nullptr;
 	}
 
 	// 風の破棄
@@ -835,16 +863,19 @@ void CManager::Reset(void)
 {
 	// ゲームオブジェクトの破棄
 	CObject::ReleaseAll();
+
+	// リセット
 	m_pEffectBatching->Reset();
 	m_pMapObject->Reset();
 	m_pTimeManager->Reset();
-	m_pStageManager->Reset();
+	m_pCamera->ResetAnimFinish();
 
 	m_pBallManager = nullptr;
 	m_pWind = nullptr;
 	m_pWater = nullptr;
 	m_pMap = nullptr;
 	m_pGrassManager = nullptr;
+	m_pStageModel = nullptr;
 	m_pGoal = nullptr;
 
 	// ポーズを解除
@@ -855,6 +886,7 @@ void CManager::Reset(void)
 	{// NULLチェック
 		m_pWater = CWater::Create(D3DXVECTOR3(0.0f, -20.0f, 5000.0f),
 			DEFAULT_VECTOR3, D3DXVECTOR2(5.0f, 10.0f), D3DXVECTOR2(500.0f, 500.0f));
+
 		if (m_pWater == nullptr)
 		{// NULLチェック
 			OutputDebugStringA("! ! ! 水面の生成に失敗しました ! ! !\n");
@@ -872,6 +904,17 @@ void CManager::Reset(void)
 		if (m_pBallManager == nullptr)
 		{// NULLチェック
 			OutputDebugStringA("! ! ! ボールマネージャーの生成に失敗しました ! ! !\n");
+		}
+	}
+
+	// ステージ模型の生成
+	if (m_pStageModel == nullptr)
+	{// NULLチェック
+		m_pStageModel = CStageModel::Create(D3DXVECTOR3(0.0f, 0.0f, -1000.0f));
+
+		if (m_pStageModel == nullptr)
+		{// NULLチェック
+			OutputDebugStringA("! ! ! ステージ模型の生成に失敗しました ! ! !\n");
 		}
 	}
 
@@ -900,10 +943,11 @@ void CManager::Reset(void)
 		}
 	}
 
-	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 500.0f), DEFAULT_VECTOR3);
-	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 700.0f), DEFAULT_VECTOR3);
-	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 900.0f), DEFAULT_VECTOR3);
+	CFlower::Create(D3DXVECTOR3(0.0f, 0.0f, 1000.0f), DEFAULT_VECTOR3);
 	CFlower::Create(D3DXVECTOR3(-300.0f, 0.0f, 9000.0f), DEFAULT_VECTOR3);
+
+	// ステージリセット
+	m_pStageManager->Reset();
 }
 
 //========================================================================

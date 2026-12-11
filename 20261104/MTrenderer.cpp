@@ -19,8 +19,6 @@
 #define ENABLE_PERSPECTIVFOV_MT				// レンダリングターゲットを透視投影で描画
 //#undef ENABLE_PERSPECTIVFOV_MT
 
-#define MAX_OVERSIZE		(10.0f)			// 大きくする最大サイズ
-
 //========================================================================
 // マルチターゲットレンダラークラスのコンストラクタ
 //========================================================================
@@ -92,7 +90,7 @@ HRESULT CMTRenderer::Init(void)
 		pDevice->SetDepthStencilSurface(m_pZBuffMT);
 
 		// レンダリングターゲット用テクスチャのクリア
-		pDevice->Clear(0, nullptr, (D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL), D3DCOLOR_RGBA(0, 0, 0, 0), 1.0f, 0);
+		pDevice->Clear(0, nullptr, (D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL), (D3DCOLOR)CManager::GetRenderer()->GetColor(), 1.0f, 0);
 
 		// レンダリングターゲットをもとに戻す
 		pDevice->SetRenderTarget(0, pRenderDef);
@@ -229,7 +227,7 @@ void CMTRenderer::Update(void)
 //========================================================================
 void CMTRenderer::Draw(void)
 {
-	if (m_bMultiRendering == false && m_fOverSize == 0.0f)
+	if (m_bMultiRendering == false && (int)m_fOverSize <= 0)
 	{// マルチターゲットレンダリングしない場合
 		// テクスチャをクリア
 		ResetMTRendering();
@@ -398,13 +396,13 @@ void CMTRenderer::ChangeTarget(D3DXVECTOR3 posV, D3DXVECTOR3 posR, D3DXVECTOR3 v
 //========================================================================
 // マルチターゲットレンダリングの可否を設定
 //========================================================================
-void CMTRenderer::SetMultiRendering(const bool bMultiRendering) 
+void CMTRenderer::SetMultiRendering(const bool bMultiRendering, const float fOverSize)
 {
 	m_bMultiRendering = bMultiRendering; 
 
 	if (m_bMultiRendering == true)
 	{// マルチターゲットレンダリングする
-		m_fOverSizeDest = MAX_OVERSIZE;
+		m_fOverSizeDest = fOverSize;
 	}
 	else
 	{// しない
@@ -417,7 +415,7 @@ void CMTRenderer::SetMultiRendering(const bool bMultiRendering)
 //========================================================================
 void CMTRenderer::FirstMTRendering(void)
 {
-	if (m_bMultiRendering == false && m_fOverSize == 0.0f)
+	if (m_bMultiRendering == false && (int)m_fOverSize <= 0)
 	{// マルチターゲットレンダリングしない場合
 		return;
 	}
@@ -446,7 +444,7 @@ void CMTRenderer::FirstMTRendering(void)
 	ChangeTarget(pCamera->GetPositionV(), pCamera->GetPositionR(), D3DXVECTOR3(0.0f, 1.0f, 0.0f));
 
 	// レンダリングターゲット用テクスチャのクリア
-	pDevice->Clear(0, nullptr, (D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL), D3DCOLOR_RGBA(0, 0, 0, 0), 1.0f, 0);
+	pDevice->Clear(0, nullptr, (D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL), (D3DCOLOR)CManager::GetRenderer()->GetColor(), 1.0f, 0);
 }
 
 //========================================================================
@@ -454,7 +452,7 @@ void CMTRenderer::FirstMTRendering(void)
 //========================================================================
 void CMTRenderer::BackMTRendering(void)
 {
-	if (m_bMultiRendering == false && m_fOverSize == 0.0f)
+	if (m_bMultiRendering == false && (int)m_fOverSize <= 0)
 	{// マルチターゲットレンダリングしない場合
 		return;
 	}
@@ -504,7 +502,7 @@ void CMTRenderer::ResetMTRendering(void)
 		pDevice->SetDepthStencilSurface(m_pZBuffMT);
 
 		// レンダリングターゲット用テクスチャのクリア
-		pDevice->Clear(0, nullptr, (D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL), D3DCOLOR_RGBA(0, 0, 0, 0), 1.0f, 0);
+		pDevice->Clear(0, nullptr, (D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL), (D3DCOLOR)CManager::GetRenderer()->GetColor(), 1.0f, 0);
 
 		// レンダリングターゲットをもとに戻す
 		pDevice->SetRenderTarget(0, pRenderDef);
