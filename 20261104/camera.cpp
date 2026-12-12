@@ -50,6 +50,7 @@
 #define MOVE_DIST				(10.0f)									// 距離の移動量
 #define MIN_VIEW_DIST			(10.0f)									// ビューボリュームの近平面までの距離
 #define MAX_VIEW_DIST			(80000.0f)								// ビューボリュームの遠平面までの距離
+#define SPLINE_DIV				(64)									// スプライン曲線の分割数
 
 //=============================================================================
 // カメラクラスのコンストラクタ
@@ -75,6 +76,14 @@ CCamera::CCamera()
 	m_type = TYPE_STOP;
 	m_pFollow = nullptr;
 	memset(&m_aPlane[0], 0, sizeof m_aPlane);
+	m_vSplinePosV.clear();
+	m_vSplinePosR.clear();
+	m_vfSplineLength.clear();
+	m_fSplineDist = 0.0f;
+	m_fSplineSpeed = 0.0f;
+	m_fSplineTotal = 0.0f;
+	m_nNumSpline = 0;
+	m_bSplineFin = false;
 	m_bShake = false;
 	m_bAnimFinish = false;
 }
@@ -116,6 +125,14 @@ HRESULT CCamera::Init(void)
 	m_type = TYPE_SOLO;
 	m_pFollow = nullptr;
 	memset(&m_aPlane[0], 0, sizeof m_aPlane);
+	m_vSplinePosV.clear();
+	m_vSplinePosR.clear();
+	m_vfSplineLength.clear();
+	m_fSplineDist = 0.0f;
+	m_fSplineSpeed = 0.0f;
+	m_fSplineTotal = 0.0f;
+	m_nNumSpline = 0;
+	m_bSplineFin = false;
 	m_bShake = false;
 	m_bAnimFinish = false;
 
@@ -728,6 +745,21 @@ void CCamera::Update(void)
 		break;
 
 	case TYPE_SPLINE:
+		if (m_nNumSpline >= 2 && m_fSplineTotal > 0.0f)
+		{// 動かせる分の点が存在する
+			m_fSplineDist += m_fSplineSpeed;
+
+			if (m_fSplineDist >= m_fSplineTotal)
+			{// 終点に到着
+				m_fSplineDist = m_fSplineTotal;
+				m_bSplineFin = true;
+			}
+
+			// 位置を計算
+			float fProgress = SplineLength(m_fSplineDist);
+			m_posV = CalcSpline(m_vSplinePosV, fProgress);
+			m_posR = CalcSpline(m_vSplinePosR, fProgress);
+		}
 
 		break;
 	}
@@ -751,7 +783,7 @@ void CCamera::Update(void)
 	CalcViewFrustum();
 
 	pDebugProc->Print("\n< CAMERA >\n");
-	pDebugProc->Print("プレイヤー追従 [ F5 / 左スティック押し込み ] : ( %s )\n", (m_type == TYPE_PLAYER) ? "ON" : "OFF");
+	pDebugProc->Print("プレイヤー追従 [ F5 / 左スティック押し込み ] : ( %s )\n", (m_type == TYPE_FOLLOW) ? "ON" : "OFF");
 	pDebugProc->Print("位置V : ( %f %f %f )\n", m_posV.x, m_posV.y, m_posV.z);
 	pDebugProc->Print("位置R : ( %f %f %f )\n", m_posR.x, m_posR.y, m_posR.z);
 }
@@ -994,6 +1026,142 @@ bool CCamera::IsInside(const D3DXVECTOR3 pos, const float fRadius)
 	}
 
 	return true;
+}
+
+//=============================================================================
+// スプライン曲線の位置に追加
+//=============================================================================
+void CCamera::AddSpline(const D3DXVECTOR3 posV, const D3DXVECTOR3 posR)
+{
+	m_vSplinePosV.push_back(posV);
+	m_vSplinePosR.push_back(posR);
+
+	m_nNumSpline++;
+}
+
+//=============================================================================
+// スプライン曲線関係をリセット
+//=============================================================================
+void CCamera::ResetSpline(void)
+{
+	m_vSplinePosV.clear();
+	m_vSplinePosR.clear();
+	m_vfSplineLength.clear();
+	m_fSplineDist = 0.0f;
+	m_fSplineSpeed = 0.0f;
+	m_fSplineTotal = 0.0f;
+	m_nNumSpline = 0;
+	m_bSplineFin = true;
+}
+
+//=============================================================================
+// スプライン曲線を始める
+//=============================================================================
+void CCamera::StartSpline(const float fSpeed)
+{
+	if (m_nNumSpline < 2)
+	{// 数が足りない
+		return;
+	}
+
+	m_fSplineSpeed = fSpeed;
+	m_fSplineDist = 0.0f;
+	m_bSplineFin = false;
+	m_type = TYPE_SPLINE;
+
+	// 弧長（視点側の距離）
+	m_vfSplineLength.clear();
+	m_vfSplineLength.push_back(0.0f);
+	D3DXVECTOR3 posOld = CalcSpline(m_vSplinePosV, 0.0f);
+
+	for (int nSeg = 0; nSeg < m_nNumSpline - 1; nSeg++)
+	{
+		for (int nDiv = 1; nDiv <= SPLINE_DIV; nDiv++)
+		{
+			float fProgress = (float)nSeg + ((float)nDiv / (float)SPLINE_DIV);
+			D3DXVECTOR3 pos = CalcSpline(m_vSplinePosV, fProgress);
+			D3DXVECTOR3 diff = pos - posOld;
+
+			// 長さを足していく
+			m_vfSplineLength.push_back(m_vfSplineLength.back() + D3DXVec3Length(&diff));
+
+			posOld = pos;
+		}
+	}
+
+	// 全長
+	m_fSplineTotal = m_vfSplineLength.back();
+}
+
+//=============================================================================
+// スプライン曲線を計算
+//=============================================================================
+D3DXVECTOR3 CCamera::CalcSpline(const std::vector<D3DXVECTOR3>& vPoint, float fProgress)
+{
+	if (fProgress < 0.0f)
+	{// 下限
+		fProgress = 0.0f;
+	}
+
+	if (fProgress > (float)(m_nNumSpline - 1))
+	{// 上限
+		fProgress = (float)(m_nNumSpline - 1);
+	}
+
+	// 現在の番号
+	int nSeg = (int)fProgress;
+
+	if (nSeg > m_nNumSpline - 2)
+	{// 上限
+		nSeg = m_nNumSpline - 2;
+	}
+
+	float fSegmentRate = fProgress - (float)nSeg;
+
+	// 端はそれぞれの端点と同じ
+	D3DXVECTOR3 p0 = vPoint.at((nSeg - 1 < 0) ? 0 : nSeg - 1);
+	D3DXVECTOR3 p1 = vPoint.at(nSeg);
+	D3DXVECTOR3 p2 = vPoint.at(nSeg + 1);
+	D3DXVECTOR3 p3 = vPoint.at((nSeg + 2 > m_nNumSpline - 1) ? m_nNumSpline - 1 : nSeg + 2);
+
+	D3DXVECTOR3 pos;
+
+	// 位置を計算
+	D3DXVec3CatmullRom(&pos, &p0, &p1, &p2, &p3, fSegmentRate);
+
+	return pos;
+}
+
+//=============================================================================
+// スプライン曲線の進行度計算
+//=============================================================================
+float CCamera::SplineLength(const float fDist)
+{
+	int nMax = (m_nNumSpline - 1) * SPLINE_DIV;
+
+	if (fDist <= 0.0f)
+	{// 下限
+		return 0.0f;
+	}
+
+	if (fDist >= m_fSplineTotal)
+	{// 上限
+		return (float)(m_nNumSpline - 1);
+	}
+
+	for (int nCnt = 1; nCnt <= nMax; nCnt++)
+	{
+		if (fDist <= m_vfSplineLength.at(nCnt))
+		{// 現在位置を発見
+			float fLen0 = m_vfSplineLength.at(nCnt - 1);
+			float fLen1 = m_vfSplineLength.at(nCnt);
+			float fRate = (fLen1 > fLen0) ? (fDist - fLen0) / (fLen1 - fLen0) : 0.0f;
+
+			return ((float)(nCnt - 1) + fRate) / (float)SPLINE_DIV;
+		}
+	}
+
+	return (float)(m_nNumSpline - 1);
 }
 
 //=============================================================================

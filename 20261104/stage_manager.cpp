@@ -22,6 +22,10 @@
 #include "map.h"
 #include "fog.h"
 
+#include <iostream>
+#include <fstream>
+#include <string>
+
 //************************************************************************
 // マクロ定義
 //************************************************************************
@@ -139,7 +143,7 @@ void CStageManager::Update(void)
 			// カメラアニメーション設定
 			pCamera->ResetAnimFinish();
 			pCamera->SetType(CCamera::TYPE_ANIM);
-			pCamera->SetPosDest(D3DXVECTOR3(posDest.x, posDest.y + 300.0f, posDest.x - 300.0f), posDest, 0.05f);
+			pCamera->SetPosDest(D3DXVECTOR3(posDest.x, posDest.y + 300.0f, posDest.z - 300.0f), posDest, 0.05f);
 
 			// フォグを遷移
 			Transition(10.0f);
@@ -171,19 +175,18 @@ void CStageManager::Update(void)
 		{// 一定時間経過
 			m_nCounter = 0;
 
-			if (m_stageCam == STAGE_GOAL)
+			if (m_stageCam == STAGE_GOAL && pCamera->GetAnimFinish() == true)
 			{// 最初だけ
 				// フラグリセット
 				pCamera->ResetAnimFinish();
 
-				D3DXVECTOR3 posBall = pBallManager->GetPosition();
-				pCamera->SetPosDest(D3DXVECTOR3(posBall.x, posBall.y + 300.0f, posBall.z - 300.0f), D3DXVECTOR3(posBall.x, posBall.y, posBall.z + 200.0f), 0.005f);
-			}
+				// スプラインアニメーションスタート
+				pCamera->StartSpline(15.0f);			}
 		}
 
 		if (m_nCounter == 0 && pCamera->GetAnimFinish() == false)
 		{// 遷移
-			if (pCamera->GetPositionV().z - 300.0f < ((CManager::GetCenter().z + CManager::GetLimit().y) / (float)STAGE_MAX) * (m_stageCam) &&
+			if (pCamera->GetPositionV().z - 500.0f < ((CManager::GetCenter().z + CManager::GetLimit().y) / (float)STAGE_MAX) * (m_stageCam) &&
 				m_stageCam != 1)
 			{// ステージの境目に到着しそう/ゴールにつくまで/ムービー中じゃないとき
 				// フォグを遷移
@@ -199,7 +202,7 @@ void CStageManager::Update(void)
 			}
 		}
 
-		if (pCamera->GetAnimFinish() == true && m_stageCam == 1)
+		if (pCamera->GetSplineFinish() == true && m_stageCam == 1)
 		{// アニメーションが終わった
 			// ステージを設定
 			Set(m_stage);
@@ -358,11 +361,14 @@ void CStageManager::GoalCamera(void)
 	pCamera->SetPosDest(D3DXVECTOR3(posGoal.x, posGoal.y + 400.0f, posGoal.z - 700.0f), posGoal, 0.05f);
 
 	// ゴールを設定
-	Set(STAGE_GOAL);
 	m_stageCam = STAGE_GOAL;
+	Set(m_stageCam);
 
 	// いったん止める
 	CManager::GetBallManager()->SetMoveEnable(false);
+
+	// スプライン曲線を設定
+	ReadData("data\\goalCamera.txt");
 
 	m_nCounter = 60;
 	m_bGoalCam = true;
@@ -380,4 +386,92 @@ void CStageManager::Reset(void)
 	m_nCounter = 0;
 	m_bModel = true;
 	m_bGoalCam = false;
+}
+
+//========================================================================
+// スプライン情報読み込み
+//========================================================================
+HRESULT CStageManager::ReadData(const char* pFilename)
+{
+	CCamera* pCamera = CManager::GetCamera();
+	pCamera->ResetSpline();				// リセット
+	std::fstream file(pFilename);		// ファイル
+	std::string line = {};				// テキストを読み込む
+
+	if (file.is_open() == true)
+	{// ファイルが開けた
+		// ファイルの内容を読み込む
+		while (file >> line)
+		{
+			if (line.find("#") != std::string::npos)
+			{// コメント
+				std::getline(file, line);
+
+				continue;
+			}
+
+			if (line.find("NUM_POINT") != std::string::npos)
+			{// スプラインの数
+				int nNumSpline = 0;						// スプライン曲線の総数
+				D3DXVECTOR3 posV = DEFAULT_VECTOR3;		// 位置V
+				D3DXVECTOR3 posR = DEFAULT_VECTOR3;		// 位置R
+
+				file >> line;					// =
+				file >> nNumSpline;				// 総数
+
+				file >> line;					// 次の文字
+
+				for (int nCntSpline = 0; nCntSpline < nNumSpline; nCntSpline++)
+				{
+					if (line.find("SET_SPLINE") != std::string::npos)
+					{// スプライン設定
+						file >> line;				// 次の文字
+					}
+
+					if (line.find("POSV") != std::string::npos)
+					{// 位置V
+						file >> line;				// =
+						file >> posV.x;				// 位置V
+						file >> posV.y;				// 位置V
+						file >> posV.z;				// 位置V
+
+						file >> line;				// 次の文字
+					}
+					
+					if (line.find("POSR") != std::string::npos)
+					{// 位置R
+						file >> line;				// =
+						file >> posR.x;				// 位置R
+						file >> posR.y;				// 位置R
+						file >> posR.z;				// 位置R
+
+						file >> line;				// 次の文字
+					}
+
+					if (line.find("END_SPLINE") != std::string::npos)
+					{// スプライン設定を終わる
+						pCamera->AddSpline(posV, posR);
+
+						file >> line;				// 次の文字
+					}
+				}
+			}
+
+			if (line.find("END_SCRIPT") != std::string::npos)
+			{// ファイルの読み込みが完了
+				break;
+			}
+		}
+
+		// ファイルを閉じる
+		file.close();
+	}
+	else
+	{// ファイルが開けなかった
+		OutputDebugStringA("! ! ! ファイルを開けませんでした ! ! !\n");
+
+		return E_FAIL;
+	}
+
+	return S_OK;
 }

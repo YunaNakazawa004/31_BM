@@ -41,10 +41,13 @@ public:
 
 	void GoalCamera(void);
 	int GetStage(void) { return m_stage; }
+	int GetStageCamera(void) { return m_stageCam; }
 
 	void Reset(void);
 
 private:
+	HRESULT ReadData(const char* pFilename);
+
 	static int m_nMapTexIdx[STAGE_MAX][2];		// マップのテクスチャ
 	int m_stage;				// 現在のステージ
 	int m_stageCam;				// カメラだけで移動するステージ

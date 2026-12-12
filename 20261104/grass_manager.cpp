@@ -365,13 +365,10 @@ void CGrassManager::Random(const int nValue)
 		pos.y = center.y + posOff.y;
 		pos.z = center.z + posOff.z + (rand() % (int)(fLengthAreaZ));
 
-		if (CManager::GetGoal()->Collision(pos, 20.0f) == false)
-		{// ゴールの周りには生成しない
-			// 生成
-			m_vpGrass.push_back(CGrass::Create(pos, rot, pVtx));
-			pVtx += NUM_VTX * CGrass::GetNum();
-			m_nNumGrass++;
-		}
+		// 生成
+		m_vpGrass.push_back(CGrass::Create(pos, rot, pVtx));
+		pVtx += NUM_VTX * CGrass::GetNum();
+		m_nNumGrass++;
 
 		nCount++;
 		nLoopNum++;		// 試行回数をカウント

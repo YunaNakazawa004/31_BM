@@ -16,6 +16,8 @@
 #include "fog.h"
 #include "particle3D.h"
 #include "leaf.h"
+#include "stage_manager.h"
+#include "goal.h"
 
 #include <iostream>
 #include <fstream>
@@ -198,7 +200,10 @@ void CGrass::Update(void)
 
 	// XV‚Ì‰Â”Û‚ğİ’è
 	if (CManager::GetCamera()->IsInside(m_pos, m_fRadius) == false ||
-		CManager::GetCamera()->GetDistance(m_pos) > CManager::GetFog()->GetEnd() - 300.0f)
+		CManager::GetCamera()->GetDistance(m_pos) > CManager::GetFog()->GetEnd() - 300.0f ||
+		((CManager::GetStageManager()->GetStage() == CStageManager::STAGE_GOAL ||
+			CManager::GetStageManager()->GetStageCamera() == CStageManager::STAGE_GOAL) &&
+		CManager::GetGoal()->Collision(m_pos, m_fRadius) == true))
 	{// ƒJƒƒ‰‚É‰f‚Á‚Ä‚¢‚È‚¢/‹——£‚ª‰“‚¢
 		return;
 	}
